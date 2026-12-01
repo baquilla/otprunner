@@ -7,6 +7,7 @@ import logging
 import os
 import shutil
 
+from . import session
 from .dbusutil import DBusCallError, call, name_available
 from .i18n import _
 
@@ -33,12 +34,12 @@ def reader_hint() -> str | None:
     Klipper only gives its history: it does not keep images, nor text that the source app
     marks as secret (password managers), so a command line reader is needed too.
     """
-    wayland = os.environ.get("WAYLAND_DISPLAY") or os.environ.get("XDG_SESSION_TYPE") == "wayland"
-    if wayland:
+    kind = session.detect()
+    if kind.wayland:
         if shutil.which("wl-paste"):
             return None
         return _("install wl-clipboard to read the clipboard (QR images, text from password managers)")
-    if os.environ.get("DISPLAY") and not shutil.which("xclip"):
+    if kind.x11 and not shutil.which("xclip"):
         return _("install xclip to read the clipboard (QR images, text from password managers)")
     return None
 

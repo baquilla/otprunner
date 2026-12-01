@@ -19,7 +19,7 @@ from urllib.parse import unquote, urlsplit
 
 from dbus_fast import Variant
 
-from . import portal, proc
+from . import portal, proc, session
 from .dbusutil import DBusCallError, call, name_available
 from .i18n import _
 
@@ -75,7 +75,7 @@ async def _run(cmd: list[str], timeout: float = CAPTURE_TIMEOUT) -> int:
 
 
 def _x11() -> bool:
-    return bool(os.environ.get("DISPLAY")) and not os.environ.get("WAYLAND_DISPLAY")
+    return session.detect().x11 is True
 
 
 async def _portal(bus, out: Path) -> Path:

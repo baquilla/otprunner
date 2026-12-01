@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OTPRunner VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 14:06+0000\n"
+"POT-Creation-Date: 2026-12-01 14:25+0000\n"
 "PO-Revision-Date: 2026-11-23 00:17+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -163,6 +163,9 @@ msgstr "KRunner no está en marcha (solo KDE Plasma)"
 #, python-brace-format
 msgid "KWallet writePassword returned {rc}"
 msgstr "KWallet writePassword devolvió {rc}"
+
+msgid "KWin + Remote Desktop portal"
+msgstr "KWin + portal de escritorio remoto"
 
 msgid "Keystore"
 msgstr "Keystore"
@@ -350,6 +353,9 @@ msgstr "copiarlo también al portapapeles"
 msgid "an account named “{name}” already exists"
 msgstr "ya existe una cuenta llamada «{name}»"
 
+msgid "asks for permission the first time"
+msgstr "pide permiso la primera vez"
+
 msgid "auto: otpauth for a single account, migration for several"
 msgstr "auto: otpauth para una sola cuenta, migration para varias"
 
@@ -452,6 +458,9 @@ msgstr ""
 
 msgid "install xdg-desktop-portal-kde/-gnome or spectacle"
 msgstr "instala xdg-desktop-portal-kde/-gnome o spectacle"
+
+msgid "install xdg-desktop-portal-kde: without it, Enter copies the code"
+msgstr "instala xdg-desktop-portal-kde: sin él, Enter copia el código"
 
 msgid ""
 "install xdotool and xprop (x11-utils) to type codes (otherwise they are "
@@ -574,15 +583,15 @@ msgstr ""
 "no se ejecuta desde una sesión de escritorio: se muestran todas las "
 "opciones"
 
-msgid "not supported yet: Enter copies the code"
-msgstr "aún no se puede: Enter copia el código"
-
 msgid ""
 "nothing can copy to the clipboard: install wl-clipboard (Wayland) or "
 "xclip (X11)"
 msgstr ""
 "nada puede copiar al portapapeles: instala wl-clipboard (Wayland) o xclip"
 " (X11)"
+
+msgid "on Wayland, typing needs Plasma 6: the code is copied instead"
+msgstr "en Wayland, escribir necesita Plasma 6: el código se copia"
 
 msgid "operation cancelled by the user"
 msgstr "operación cancelada por el usuario"
@@ -600,6 +609,12 @@ msgstr "URI otpauth:// u otpauth-migration://"
 
 msgid "otpauth:// or otpauth-migration:// URI, or an image of the QR code"
 msgstr "URI otpauth:// u otpauth-migration://, o imagen con el QR"
+
+msgid "permission granted"
+msgstr "permiso concedido"
+
+msgid "permission to type was not granted"
+msgstr "no se concedió permiso para escribir"
 
 #, python-brace-format
 msgid "protobuf: unsupported wire type {type}"
@@ -649,6 +664,9 @@ msgstr "omitida (ya existe con el mismo secreto): {name}"
 msgid "skipped {name}: {reason} (use --format otpauth)"
 msgstr "omitida {name}: {reason} (usa --format otpauth)"
 
+msgid "the Remote Desktop portal refused the session"
+msgstr "el portal de escritorio remoto rechazó la sesión"
+
 msgid "the Secret Service has no default collection"
 msgstr "el Secret Service no tiene colección por defecto"
 
@@ -680,8 +698,8 @@ msgstr "tiempo agotado sin leer ningún QR"
 msgid "truncated protobuf"
 msgstr "protobuf truncado"
 
-msgid "typing is not supported on Wayland yet: the code is copied instead"
-msgstr "escribir aún no funciona en Wayland: el código se copia"
+msgid "typing needs Plasma 6: Enter copies the code"
+msgstr "escribir necesita Plasma 6: Enter copia el código"
 
 msgid "undo install (the secrets are kept)"
 msgstr "deshace install (los secretos se conservan)"

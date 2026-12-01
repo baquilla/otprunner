@@ -17,16 +17,20 @@
   of them, about 7 each). OTPRunner returns at most `max_results` (7) and keeps the commands
   and a “+N more” line visible; type more letters to narrow the list down.
 - KRunner does not refresh results while the text stays the same, so a code on screen may
-  have expired. <kbd>Enter</kbd> always copies the current code.
-- **Type instead of copy** (X11): the *Type the code* button on a code types it into the
-  window you were in, once KRunner closes; nothing goes through the clipboard. When typing
-  is available, <kbd>Enter</kbd> types and the button copies; `on_select = "copy"` swaps them.
+  have expired. <kbd>Enter</kbd> always uses the current code.
+- **Type instead of copy** (X11, and Plasma 6 on Wayland): the *Type the code* button on a
+  code types it into the window you were in, once KRunner closes; nothing goes through the
+  clipboard. When typing is available, <kbd>Enter</kbd> types and the button copies;
+  `on_select = "copy"` swaps them.
   <kbd>Shift</kbd>+<kbd>Enter</kbd> presses the button (KRunner runs a result's first action
   with it, in Plasma 5 and 6); <kbd>Tab</kbd> also moves to it.
   - The window is the one under KRunner when it opened. If the focus does not go back to it,
     OTPRunner activates it; if that fails, nothing is typed.
-  - When it cannot type (no `xdotool`/`xprop`, Wayland, no window to go back to), it copies
-    the code and says why. Wayland support is planned.
+  - On Plasma 6 with Wayland, the keys go through the Remote Desktop portal: the first time,
+    Plasma asks for permission; after that it does not ask again (see
+    [Design](design.md#security-notes) to revoke it).
+  - When it cannot type (no `xdotool`/`xprop` on X11, Wayland without Plasma 6, permission
+    refused, no window to go back to), it copies the code and says why.
 
 ### Adding accounts
 
@@ -97,7 +101,7 @@ what is missing.
 | Keystore | KWallet (`kwalletd5`/`kwalletd6`) · Secret Service (GNOME Keyring, KeePassXC…) |
 | Screen capture | `spectacle` · XDG desktop portal · `gnome-screenshot` · `maim` |
 | Clipboard | Klipper · `wl-clipboard` (Wayland) · `xclip` / `xsel` (X11) |
-| Typing codes (optional) | `xdotool` and `xprop` (`x11-utils`), X11 |
+| Typing codes (optional) | X11: `xdotool` and `xprop` (`x11-utils`) · Plasma 6 on Wayland: `xdg-desktop-portal-kde` |
 | Dialogs | `kdialog` · `zenity` |
 | Camera (optional) | `zbar-tools` (`zbarcam`) · `pipx inject otprunner opencv-python` |
 

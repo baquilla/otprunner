@@ -44,6 +44,7 @@ class Context:
 
     wayland: bool | None
     kde: bool | None
+    plasma6: bool = False
 
     @classmethod
     def detect(cls) -> Context:
@@ -53,7 +54,7 @@ class Context:
             wayland = True
         desktop = os.environ.get("XDG_CURRENT_DESKTOP", "")
         kde = ("KDE" in desktop.upper().split(":") or bool(os.environ.get("KDE_SESSION_VERSION"))) if desktop else None
-        return cls(wayland, kde)
+        return cls(wayland, kde, keyboard.plasma6())
 
     @property
     def x11(self) -> bool | None:
@@ -146,8 +147,17 @@ def tool_sections(ctx: Context, has_bin, has_dbus: dict[str, bool], cam_devices:
     out.append(sec)
 
     sec = Section(_("Typing codes"))
-    if ctx.wayland:
-        sec.add(None, "Wayland", _("not supported yet: Enter copies the code"))
+    if ctx.wayland and ctx.plasma6:
+        ok = has_dbus["org.kde.KWin"] and has_dbus["org.freedesktop.portal.Desktop"]
+        if keyboard.token_path().exists():
+            note = _("permission granted")
+        else:
+            note = _("asks for permission the first time")
+        sec.add(ok, _("KWin + Remote Desktop portal"), note if ok else "")
+        if not ok:
+            sec.worse(ORANGE, _("install xdg-desktop-portal-kde: without it, Enter copies the code"))
+    elif ctx.wayland:
+        sec.add(None, "Wayland", _("typing needs Plasma 6: Enter copies the code"))
     else:
         ok = has_bin("xdotool") and has_bin("xprop")
         sec.add(ok, "xdotool + xprop")
@@ -244,6 +254,7 @@ async def run() -> int:
         sections.append(sec)
 
         names = (
+            "org.kde.KWin",
             "org.kde.krunner",
             "org.kde.klipper",
             "org.freedesktop.portal.Desktop",

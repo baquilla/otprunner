@@ -1,9 +1,8 @@
 from otprunner import doctor
 from otprunner.doctor import GREEN, ORANGE, RED, Context
 
-ALL_DBUS = dict.fromkeys(
-    ("org.kde.krunner", "org.kde.klipper", "org.freedesktop.portal.Desktop", "org.freedesktop.Notifications"), True
-)
+DBUS_NAMES = ("org.kde.KWin", "org.kde.krunner", "org.kde.klipper", "org.freedesktop.portal.Desktop")
+ALL_DBUS = dict.fromkeys((*DBUS_NAMES, "org.freedesktop.Notifications"), True)
 
 
 def sections(ctx, bins=(), dbus=None, devices=(), readers=()):
@@ -28,7 +27,9 @@ def test_kde_wayland_without_wl_clipboard_is_orange():
     clip = s["Clipboard"]
     assert names(clip) == ["Klipper (DBus)", "wl-clipboard"]
     assert clip.status == ORANGE and "wl-clipboard" in clip.hints[0]
-    assert s["Typing codes"].status == GREEN and s["Typing codes"].items[0][0] is None  # info, nothing to fix
+    assert s["Typing codes"].status == GREEN and s["Typing codes"].items[0][0] is None  # Plasma 5: info only
+    s = sections(Context(wayland=True, kde=True, plasma6=True), bins={"wl-copy", "wl-paste"})
+    assert s["Typing codes"].items[0][:2] == (True, "KWin + Remote Desktop portal")
 
 
 def test_gnome_shows_nothing_from_kde():

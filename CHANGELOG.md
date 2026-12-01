@@ -6,10 +6,12 @@
   fixed), and a summary lists what to review. It only shows the options that apply to the
   session (X11 or Wayland, KDE or not), and the clipboard is a single section.
 - KRunner: *Type the code* action, which types the code into the previous window instead of
-  copying it (X11, with `xdotool` and `xprop`). When typing is available it is what Enter does,
-  and the button copies; `on_select = "copy"` swaps them.
-  The window is the one under KRunner when it opened; if the focus cannot be brought back to
-  it, nothing is typed: the code is copied and the notification says why.
+  copying it: on X11 with `xdotool` and `xprop`, and on Plasma 6 with Wayland through KWin
+  scripts and the Remote Desktop portal (which asks for permission the first time).
+  - When typing is available it is what Enter does, and the button (Shift+Enter) copies;
+    `on_select = "copy"` swaps them.
+  - The window is the one under KRunner when it opened; if the focus cannot be brought back
+    to it, nothing is typed: the code is copied and the notification says why.
 
 ## 0.2.2 (2026-12-01)
 

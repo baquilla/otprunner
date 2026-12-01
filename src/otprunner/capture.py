@@ -17,8 +17,9 @@ import tempfile
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from dbus_fast import Message, MessageType, Variant
+from dbus_fast import Variant
 
+from . import portal
 from .dbusutil import DBusCallError, call, name_available
 from .i18n import _
 
@@ -81,39 +82,18 @@ def _x11() -> bool:
 
 async def _portal(bus, out: Path) -> Path:
     """org.freedesktop.portal.Screenshot interactivo. Devuelve la ruta que haya elegido el portal."""
-    token = "otprunner" + secrets.token_hex(4)
-    sender = bus.unique_name.lstrip(":").replace(".", "_")
-    req_path = f"/org/freedesktop/portal/desktop/request/{sender}/{token}"
-    loop = asyncio.get_running_loop()
-    fut: asyncio.Future = loop.create_future()
-
-    def handler(msg: Message):
-        if (
-            msg.message_type == MessageType.SIGNAL
-            and msg.path == req_path
-            and msg.member == "Response"
-            and not fut.done()
-        ):
-            fut.set_result(msg.body)
-
-    rule = f"type='signal',interface='org.freedesktop.portal.Request',member='Response',path='{req_path}'"
-    await call(bus, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "AddMatch", "s", [rule])
-    bus.add_message_handler(handler)
     try:
-        await call(
+        code, results = await portal.request(
             bus,
-            "org.freedesktop.portal.Desktop",
-            "/org/freedesktop/portal/desktop",
             "org.freedesktop.portal.Screenshot",
             "Screenshot",
             "sa{sv}",
-            ["", {"handle_token": Variant("s", token), "interactive": Variant("b", True)}],
+            [""],
+            {"interactive": Variant("b", True)},
+            CAPTURE_TIMEOUT,
         )
-        code, results = await asyncio.wait_for(fut, CAPTURE_TIMEOUT)
-    except asyncio.TimeoutError:
+    except portal.PortalTimeout:
         raise CaptureError(_("{tool}: timed out").format(tool="portal")) from None
-    finally:
-        bus.remove_message_handler(handler)
     if code == 1:
         raise CaptureCancelled("cancelled")
     if code != 0 or "uri" not in results:

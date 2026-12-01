@@ -32,6 +32,7 @@ OBJECT_PATH = "/runner"
 # Plasma::QueryMatch::Type
 EXACT, POSSIBLE, INFORMATIONAL = 100, 30, 50
 SEP = "\x1f"
+TARGET_TTL = 10.0  # seconds a target window stays valid after the last query
 # Cabecera de grupo en KRunner.
 CATEGORY = APP_NAME
 # KRunner (Milou) muestra como mucho 15 resultados, repartidos entre los runners que
@@ -63,6 +64,7 @@ class Runner:
         # Window to type into, looked up when KRunner opens (see _remember_target).
         self._target: asyncio.Task | None = None
         self._last_match = 0.0
+        self._session_open = False
 
     # --- consultas ----------------------------------------------------------
     def parse(self, query: str) -> str | None:
@@ -101,9 +103,13 @@ class Runner:
         self._cache = None
 
     def end_session(self) -> None:
-        """KRunner closed: reload the keystore and look up the target window next time."""
+        """KRunner closed: reload the keystore and look up the target window next time.
+
+        The target is kept for a moment: Plasma 6 calls Teardown before Run.
+        """
+        log.debug("KRunner closed (Teardown)")
         self.forget()
-        self._target = None
+        self._session_open = False
 
     def _remember_target(self) -> None:
         """At the start of a KRunner session, note the window under it for the Type action.
@@ -113,8 +119,10 @@ class Runner:
         now = time.monotonic()
         stale = now - self._last_match > 10
         self._last_match = now
-        if (self._target is None or stale) and keyboard.method():
-            self._target = asyncio.get_running_loop().create_task(keyboard.target_window())
+        if (not self._session_open or self._target is None or stale) and keyboard.method():
+            self._session_open = True
+            log.debug("KRunner opened: looking up the window to type into")
+            self._target = asyncio.get_running_loop().create_task(keyboard.target_window(self.bus))
 
     def _no_match(self, accounts: dict, flt: str) -> tuple:
         if not accounts:
@@ -449,7 +457,9 @@ class Runner:
     async def run(self, match_id: str, action_id: str) -> None:
         self.last_activity = time.monotonic()
         action = action_id or self._enter_action()
-        target = self._target  # Teardown may clear it while this runs
+        # The target of the last session, unless it is old (Run comes right after the queries).
+        recent = time.monotonic() - self._last_match < TARGET_TTL
+        target = self._target if recent else None
         kind, _sep, name = match_id.partition(SEP)
         if kind == "query":
             await asyncio.sleep(0.2)  # dejar que KRunner se cierre antes de reabrirlo
@@ -478,7 +488,8 @@ class Runner:
             if action == "type":
                 try:
                     window = await target if target is not None else None
-                    how = await keyboard.type_text(code, window)
+                    log.debug("typing into window %s", window)
+                    how = await keyboard.type_text(code, window, self.bus)
                     log.info("code for %s typed (%s)", name, how)
                     return
                 except keyboard.KeyboardError as e:
@@ -530,6 +541,11 @@ class KRunnerInterface(ServiceInterface):
     async def Run(self, match_id: "s", action_id: "s"):
         # No bloquear a KRunner: la copia y la notificación siguen en segundo plano.
         asyncio.get_running_loop().create_task(self.runner.run(match_id, action_id))
+
+    @method()
+    def SetActivationToken(self, token: "s"):
+        # Plasma 6 sends an XDG activation token before Run; typing does not need it.
+        pass
 
     @method()
     def Teardown(self):

@@ -75,6 +75,18 @@ shared “Secret Service” folder and treats “/” in labels as a folder sepa
 - Exporting always asks first and warns that anyone who sees the screen can copy the accounts.
 - Klipper keeps a clipboard history; copied codes expire within a minute, but they remain in
   that history until it is cleared.
+- Typing a code (the *Type* action) only happens if the window that was under KRunner when
+  it opened has the focus, after giving it back if needed; otherwise the code is copied.
+  - X11: windows are found and focused with `xprop` and `xdotool`.
+  - Plasma 6 on Wayland: short KWin scripts, loaded over DBus, find and focus the window and
+    answer back over DBus; the keys go through the Remote Desktop portal. The portal grants
+    the permission to unsandboxed applications as a whole, and OTPRunner keeps the restore
+    token (`~/.local/state/otprunner/remote-desktop.token`, mode 0600). To revoke it, delete
+    that file and the grants in the portal's permission store, table `remote-desktop`
+    (`gdbus call --session -d org.freedesktop.impl.portal.PermissionStore
+    -o /org/freedesktop/impl/portal/PermissionStore
+    -m org.freedesktop.impl.portal.PermissionStore.List remote-desktop` lists them, and
+    `…PermissionStore.Delete remote-desktop <id>` removes one).
 - `otprunner serve --demo` serves made-up accounts with random secrets, for screenshots and
   demonstrations.
 

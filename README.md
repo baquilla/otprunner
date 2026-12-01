@@ -42,7 +42,7 @@ unlock, no app window to open, and only the line you select shows its code.
 | <img src="https://raw.githubusercontent.com/baquilla/otprunner/main/docs/img/krunner-add.png" width="400" alt="otp add offers clipboard, screen and camera"> | **`otp add`** reads a QR code from the screen, the clipboard or the camera. |
 | <img src="https://raw.githubusercontent.com/baquilla/otprunner/main/docs/img/krunner-prefix.png" width="400" alt="otp re shows a matching account, then rename and remove"> | **`otp re`** shows the matching accounts, then the commands that start with what you typed. |
 | <img src="https://raw.githubusercontent.com/baquilla/otprunner/main/docs/img/krunner-more.png" width="400" alt="otp a with a '+9 more' line"> | Long lists are trimmed so the commands stay visible. Keep typing to narrow down. |
-| <img src="https://raw.githubusercontent.com/baquilla/otprunner/main/docs/img/notification.png" width="260" alt="Notification: code for GitHub:alice copied"> | <kbd>Enter</kbd> types the current code where you were; <kbd>Shift</kbd>+<kbd>Enter</kbd> copies it. Typing needs X11 for now; elsewhere <kbd>Enter</kbd> copies. |
+| <img src="https://raw.githubusercontent.com/baquilla/otprunner/main/docs/img/notification.png" width="260" alt="Notification: code for GitHub:alice copied"> | <kbd>Enter</kbd> types the current code where you were; <kbd>Shift</kbd>+<kbd>Enter</kbd> copies it. Typing works on X11 and on Plasma 6 with Wayland; elsewhere <kbd>Enter</kbd> copies. |
 | <img src="https://raw.githubusercontent.com/baquilla/otprunner/main/docs/img/export-confirm.png" width="400" alt="Export confirmation dialog"> | **`otp export`** shows QR codes to scan with your phone, after a warning. |
 | <img src="https://raw.githubusercontent.com/baquilla/otprunner/main/docs/img/export-qr.png" width="400" alt="Two Google Authenticator transfer QR codes side by side"> | All the codes in one window, sized to fit your screen. |
 
@@ -82,10 +82,10 @@ Ideas and planned work; discussion and help welcome in the
   nothing: its *Install* button opens a terminal with the pipx instructions
   ([packaging/kde-store](https://github.com/baquilla/otprunner/tree/main/packaging/kde-store)).
 - [ ] **KDE Store** for Plasma 6, once it is tested there.
-- [ ] **Type the code** into the previous window instead of copying it, from KRunner.
+- [x] **Type the code** into the previous window instead of copying it, from KRunner.
   <kbd>Enter</kbd> types when it can, and a button copies (`on_select` changes it).
   - [x] X11, with `xdotool`.
-  - [ ] Plasma 6 on Wayland, through the Remote Desktop portal (asks for permission once).
+  - [x] Plasma 6 on Wayland, through the Remote Desktop portal (asks for permission once).
 - [ ] **YubiKey as an additional store.** Keep the keystore as the default, and use any
   YubiKey that is plugged in alongside it:
   - when adding an account, choose where it goes: keystore (default) or a YubiKey;

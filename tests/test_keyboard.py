@@ -110,13 +110,33 @@ async def test_run_type_action_types_the_current_code(x11, monkeypatch):
     await r.run(f"code{runner.SEP}GitHub:alice", "type")
     assert x11.read_text().splitlines()[-1].endswith(f"-- {GH.code()}")
     r.end_session()
-    assert r._target is None
+    assert r._target is not None  # Plasma 6 calls Teardown before Run: the target is kept…
+    await r.run(f"code{runner.SEP}GitHub:alice", "type")
+    assert x11.read_text().count("type --clearmodifiers") == 2
+    await r.match("otp git")  # …and looked up again when KRunner opens next time
+    assert await r._target == "22"
+
+
+async def test_old_target_is_not_used(x11, monkeypatch):
+    copied = []
+
+    async def fake_copy(text, bus=None):
+        copied.append(text)
+        return "fake"
+
+    monkeypatch.setattr(clipboard, "copy", fake_copy)
+    r = make("type")
+    await r.match("otp git")
+    await r._target
+    r._last_match -= runner.TARGET_TTL + 1  # Run long after the last query
+    await r.run(f"code{runner.SEP}GitHub:alice", "")
+    assert copied and (not x11.exists() or "type --clearmodifiers" not in x11.read_text())
 
 
 async def test_type_falls_back_to_copy(monkeypatch):
     copied = []
 
-    async def failing(text, target, wait=2.0):
+    async def failing(text, target, bus=None, wait=2.0):
         raise keyboard.KeyboardError("no luck")
 
     async def fake_copy(text, bus=None):
@@ -165,3 +185,87 @@ async def test_auto_types_when_it_can(x11, monkeypatch):
     monkeypatch.setattr(keyboard, "method", lambda: None)  # Wayland, no xdotool…
     (m,) = await r.match("otp git")
     assert r._enter_action() == "copy" and m[5]["actions"] == []
+
+
+# --- Plasma 6 on Wayland -----------------------------------------------------------------
+@pytest.fixture
+def plasma6(monkeypatch, tmp_path):
+    monkeypatch.setenv("WAYLAND_DISPLAY", "wayland-0")
+    monkeypatch.setenv("XDG_CURRENT_DESKTOP", "KDE")
+    monkeypatch.setenv("KDE_SESSION_VERSION", "6")
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+
+
+def test_method_on_wayland(plasma6, monkeypatch):
+    assert keyboard.method() == "portal"
+    monkeypatch.setenv("KDE_SESSION_VERSION", "5")
+    assert keyboard.method() is None and "Plasma 6" in keyboard.install_hint()
+
+
+def test_keysyms():
+    assert [keyboard.keysym(c) for c in "09a\n"] == [0x30, 0x39, 0x61, 0xFF0D]
+    assert keyboard.keysym("ñ") == 0xF1 and keyboard.keysym("€") == 0x1000000 | 0x20AC
+
+
+class FakePortal:
+    """Records the portal calls; Start answers ``start_code``."""
+
+    def __init__(self, monkeypatch, start_code=0, active=("22", False)):
+        self.calls, self.keys, self.start_code, self.active = [], [], start_code, active
+        monkeypatch.setattr(keyboard.portal, "request", self.request)
+        monkeypatch.setattr(keyboard, "call", self.call)
+        monkeypatch.setattr(keyboard.kwin, "active_window", self.active_window)
+        monkeypatch.setattr(keyboard.kwin, "activate", self.activate)
+
+    async def request(self, bus, iface, member, sig, args, options, timeout):
+        self.calls.append((member, {k: v.value for k, v in options.items()}))
+        if member == "CreateSession":
+            return 0, {"session_handle": keyboard.Variant("o", "/session/1")}
+        if member == "Start":
+            return self.start_code, {"restore_token": keyboard.Variant("s", "tok-2")}
+        return 0, {}
+
+    async def call(self, bus, dest, path, iface, member, sig="", body=None):
+        if member == "NotifyKeyboardKeysym":
+            self.keys.append((body[2], body[3]))
+        else:
+            self.calls.append((member, path))
+        return []
+
+    async def active_window(self, bus):
+        return self.active
+
+    async def activate(self, bus, window):
+        self.calls.append(("activate", window))
+        return window == "22"
+
+
+async def test_portal_types_and_keeps_the_permission(plasma6, monkeypatch):
+    keyboard._save_token("tok-1")
+    fake = FakePortal(monkeypatch)
+    assert await keyboard.type_text("12", "22", bus=object()) == "portal"
+    select = dict(fake.calls)["SelectDevices"]
+    assert select == {"types": 1, "persist_mode": 2, "restore_token": "tok-1"}
+    assert fake.keys == [(0x31, 1), (0x31, 0), (0x32, 1), (0x32, 0)]
+    assert ("Close", "/session/1") in fake.calls
+    assert keyboard.token_path().read_text() == "tok-2" and oct(keyboard.token_path().stat().st_mode)[-3:] == "600"
+
+
+async def test_portal_brings_back_the_target(plasma6, monkeypatch):
+    fake = FakePortal(monkeypatch, active=("66", False))  # another window got the focus
+    await keyboard.type_text("1", "22", bus=object())
+    assert ("activate", "22") in fake.calls and fake.keys
+
+
+async def test_portal_never_types_elsewhere(plasma6, monkeypatch):
+    fake = FakePortal(monkeypatch, active=("66", False))
+    with pytest.raises(keyboard.KeyboardError):
+        await keyboard.type_text("1", "99", bus=object())  # 99 cannot be activated
+    assert fake.keys == [] and ("Close", "/session/1") in fake.calls
+
+
+async def test_portal_permission_refused(plasma6, monkeypatch):
+    fake = FakePortal(monkeypatch, start_code=1)
+    with pytest.raises(keyboard.KeyboardError, match="permission"):
+        await keyboard.type_text("1", "22", bus=object())
+    assert fake.keys == [] and not keyboard.token_path().exists()

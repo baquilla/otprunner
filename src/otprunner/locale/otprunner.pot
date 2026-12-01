@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OTPRunner VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 14:06+0000\n"
+"POT-Creation-Date: 2026-12-01 14:25+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -161,6 +161,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "KWallet writePassword returned {rc}"
+msgstr ""
+
+msgid "KWin + Remote Desktop portal"
 msgstr ""
 
 msgid "Keystore"
@@ -344,6 +347,9 @@ msgstr ""
 msgid "an account named “{name}” already exists"
 msgstr ""
 
+msgid "asks for permission the first time"
+msgstr ""
+
 msgid "auto: otpauth for a single account, migration for several"
 msgstr ""
 
@@ -439,6 +445,9 @@ msgid ""
 msgstr ""
 
 msgid "install xdg-desktop-portal-kde/-gnome or spectacle"
+msgstr ""
+
+msgid "install xdg-desktop-portal-kde: without it, Enter copies the code"
 msgstr ""
 
 msgid ""
@@ -556,12 +565,12 @@ msgstr ""
 msgid "not run from a desktop session: showing every option"
 msgstr ""
 
-msgid "not supported yet: Enter copies the code"
-msgstr ""
-
 msgid ""
 "nothing can copy to the clipboard: install wl-clipboard (Wayland) or "
 "xclip (X11)"
+msgstr ""
+
+msgid "on Wayland, typing needs Plasma 6: the code is copied instead"
 msgstr ""
 
 msgid "operation cancelled by the user"
@@ -579,6 +588,12 @@ msgid "otpauth:// or otpauth-migration:// URI"
 msgstr ""
 
 msgid "otpauth:// or otpauth-migration:// URI, or an image of the QR code"
+msgstr ""
+
+msgid "permission granted"
+msgstr ""
+
+msgid "permission to type was not granted"
 msgstr ""
 
 #, python-brace-format
@@ -629,6 +644,9 @@ msgstr ""
 msgid "skipped {name}: {reason} (use --format otpauth)"
 msgstr ""
 
+msgid "the Remote Desktop portal refused the session"
+msgstr ""
+
 msgid "the Secret Service has no default collection"
 msgstr ""
 
@@ -660,7 +678,7 @@ msgstr ""
 msgid "truncated protobuf"
 msgstr ""
 
-msgid "typing is not supported on Wayland yet: the code is copied instead"
+msgid "typing needs Plasma 6: Enter copies the code"
 msgstr ""
 
 msgid "undo install (the secrets are kept)"

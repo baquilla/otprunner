@@ -57,9 +57,9 @@ otprunner doctor             # checks the keystore, clipboard, screen capture…
 
 Then open KRunner and type `otp add`.
 
-It is used daily on Plasma 5.27 with X11, and installs cleanly on Ubuntu 24.04, 25.10,
-26.04 and 26.10. Plasma 6, Wayland and GNOME are supported but less tested: reports are
-welcome.
+It is used daily on Plasma 5.27 with X11, has been tested on Plasma 6.6 with Wayland
+(Kubuntu 26.04), and installs cleanly on Ubuntu 24.04, 25.10, 26.04 and 26.10. GNOME and
+other desktops are supported but less tested: reports are welcome.
 
 `otprunner uninstall` removes the plugin; your secrets stay in the keystore.
 
@@ -81,7 +81,7 @@ Ideas and planned work; discussion and help welcome in the
   so OTPRunner can be found from KRunner's settings (*Get New Plugins*). It installs
   nothing: its *Install* button opens a terminal with the pipx instructions
   ([packaging/kde-store](https://github.com/baquilla/otprunner/tree/main/packaging/kde-store)).
-- [ ] **KDE Store** for Plasma 6, once it is tested there.
+- [ ] **KDE Store** for Plasma 6: the same showcase entry, in the Plasma 6 category.
 - [x] **Type the code** into the previous window instead of copying it, from KRunner.
   <kbd>Enter</kbd> types when it can, and a button copies (`on_select` changes it).
   - [x] X11, with `xdotool`.
@@ -92,8 +92,9 @@ Ideas and planned work; discussion and help welcome in the
   - when searching, show the YubiKey's codes next to the keystore ones (touch-protected
     credentials ask for a touch);
   - secrets on a YubiKey cannot be read back, so those accounts cannot be exported.
-- [ ] **Plasma 6 and Wayland**: test on Kubuntu 25.10/26.04 (kwalletd6, portals) and fix
-  what comes up.
+- [x] **Plasma 6 and Wayland**, tested on Kubuntu 26.04 (Plasma 6.6): accounts read back
+  from KWallet 6, the clipboard read with `wl-clipboard`, codes typed through KWin and the
+  Remote Desktop portal, and KRunner 6's order of calls (Teardown before Run).
 - [ ] **Flathub**, so it shows up in Discover.
 - [ ] **GNOME Shell** search provider.
 - [ ] More translations.

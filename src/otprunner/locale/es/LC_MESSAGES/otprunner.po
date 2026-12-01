@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OTPRunner VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 14:25+0000\n"
+"POT-Creation-Date: 2026-12-01 19:24+0000\n"
 "PO-Revision-Date: 2026-11-23 00:17+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -20,6 +20,11 @@ msgstr ""
 
 msgid "(missing, using defaults)"
 msgstr "(no existe, valores por defecto)"
+
+msgid "(“otprunner code <filter>”, “otprunner add”…). See “otprunner --help”."
+msgstr ""
+"(«otprunner code <filtro>», «otprunner add»…). Consulta «otprunner "
+"--help»."
 
 #, python-brace-format
 msgid "(“{wanted}” already existed, saved as “{final}”)"
@@ -117,6 +122,11 @@ msgstr "Escritorio"
 
 msgid "Dialogs"
 msgstr "Diálogos"
+
+msgid "Done. KRunner is part of KDE Plasma: on this desktop, use the command line"
+msgstr ""
+"Listo. KRunner es parte de KDE Plasma: en este escritorio, usa la línea "
+"de comandos"
 
 #, python-brace-format
 msgid "Done. Open KRunner and type “{keywords}”."
@@ -270,6 +280,12 @@ msgstr "Captura de pantalla"
 #, python-brace-format
 msgid "Secret Service ({provider}), collection “{label}”"
 msgstr "Secret Service ({provider}), colección «{label}»"
+
+#, python-brace-format
+msgid "Secret Service ({provider}), no default keyring yet: created on first use"
+msgstr ""
+"Secret Service ({provider}), aún sin llavero por defecto: se crea en el "
+"primer uso"
 
 msgid "Select the area of the screen with the QR code…"
 msgstr "Selecciona la zona de la pantalla con el QR…"
@@ -667,8 +683,8 @@ msgstr "omitida {name}: {reason} (usa --format otpauth)"
 msgid "the Remote Desktop portal refused the session"
 msgstr "el portal de escritorio remoto rechazó la sesión"
 
-msgid "the Secret Service has no default collection"
-msgstr "el Secret Service no tiene colección por defecto"
+msgid "the Secret Service did not create the keyring"
+msgstr "el Secret Service no creó el llavero"
 
 #, python-brace-format
 msgid "the account “{name}” does not exist"

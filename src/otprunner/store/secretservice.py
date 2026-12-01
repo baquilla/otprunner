@@ -23,6 +23,7 @@ I_SERVICE = "org.freedesktop.Secret.Service"
 I_COLLECTION = "org.freedesktop.Secret.Collection"
 I_ITEM = "org.freedesktop.Secret.Item"
 I_PROMPT = "org.freedesktop.Secret.Prompt"
+DEFAULT_LABEL = "Default keyring"  # what libsecret names the keyring it creates
 SCHEMA = "otprunner.Account"
 
 
@@ -47,9 +48,9 @@ class SecretServiceStore(Store):
             _out, self.session = await call(
                 bus, BUS, SERVICE_PATH, I_SERVICE, "OpenSession", "sv", ["plain", Variant("s", "")]
             )
+            # "/" when there is no default keyring yet (e.g. GNOME with automatic login): it is
+            # created on the first write, which shows the keyring's password dialog.
             (self.collection,) = await call(bus, BUS, SERVICE_PATH, I_SERVICE, "ReadAlias", "s", ["default"])
-            if self.collection == "/":
-                raise StoreUnavailable(_("the Secret Service has no default collection"))
             return self
         except DBusCallError as e:
             if owns:
@@ -83,6 +84,10 @@ class SecretServiceStore(Store):
                     provider = f.read().strip()
             except OSError:
                 provider = f"pid {pid}"
+            if self.collection == "/":
+                return _("Secret Service ({provider}), no default keyring yet: created on first use").format(
+                    provider=provider
+                )
             label = await get_prop(self.bus, BUS, self.collection, I_COLLECTION, "Label")
             return _("Secret Service ({provider}), collection “{label}”").format(provider=provider, label=label)
         except DBusCallError:
@@ -119,6 +124,18 @@ class SecretServiceStore(Store):
             raise StoreError(_("operation cancelled by the user"))
         return result.value
 
+    async def _create_default(self) -> None:
+        """Creates the default keyring; the Secret Service asks the user for its password."""
+        props = {f"{I_COLLECTION}.Label": Variant("s", DEFAULT_LABEL)}
+        collection, prompt = await call(
+            self.bus, BUS, SERVICE_PATH, I_SERVICE, "CreateCollection", "a{sv}s", [props, "default"]
+        )
+        if collection == "/":
+            collection = await self._prompt(prompt)
+        if not collection or collection == "/":
+            raise StoreError(_("the Secret Service did not create the keyring"))
+        self.collection = collection
+
     async def _unlock(self) -> None:
         if not await get_prop(self.bus, BUS, self.collection, I_COLLECTION, "Locked"):
             return
@@ -135,6 +152,8 @@ class SecretServiceStore(Store):
 
     # --- Store ------------------------------------------------------------
     async def _load(self) -> dict[str, str]:
+        if self.collection == "/":
+            return {}  # no keyring yet: nothing stored, and no dialog just for reading
         await self._unlock()
         items = await self._items()
         if not items:
@@ -149,6 +168,8 @@ class SecretServiceStore(Store):
         return out
 
     async def _write(self, name: str, uri: str) -> None:
+        if self.collection == "/":
+            await self._create_default()
         await self._unlock()
         props = {
             f"{I_ITEM}.Label": Variant("s", f"{APP_NAME}: {name}"),
@@ -161,6 +182,8 @@ class SecretServiceStore(Store):
         await self._prompt(prompt)
 
     async def _remove(self, name: str) -> bool:
+        if self.collection == "/":
+            return False
         await self._unlock()
         items = await self._items(name)
         for path in items:

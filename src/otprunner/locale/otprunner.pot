@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OTPRunner VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 14:25+0000\n"
+"POT-Creation-Date: 2026-12-01 19:24+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,6 +18,9 @@ msgstr ""
 "Generated-By: Babel 2.18.0\n"
 
 msgid "(missing, using defaults)"
+msgstr ""
+
+msgid "(“otprunner code <filter>”, “otprunner add”…). See “otprunner --help”."
 msgstr ""
 
 #, python-brace-format
@@ -115,6 +118,9 @@ msgid "Desktop"
 msgstr ""
 
 msgid "Dialogs"
+msgstr ""
+
+msgid "Done. KRunner is part of KDE Plasma: on this desktop, use the command line"
 msgstr ""
 
 #, python-brace-format
@@ -265,6 +271,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "Secret Service ({provider}), collection “{label}”"
+msgstr ""
+
+#, python-brace-format
+msgid "Secret Service ({provider}), no default keyring yet: created on first use"
 msgstr ""
 
 msgid "Select the area of the screen with the QR code…"
@@ -647,7 +657,7 @@ msgstr ""
 msgid "the Remote Desktop portal refused the session"
 msgstr ""
 
-msgid "the Secret Service has no default collection"
+msgid "the Secret Service did not create the keyring"
 msgstr ""
 
 #, python-brace-format

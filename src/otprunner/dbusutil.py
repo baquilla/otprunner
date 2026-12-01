@@ -1,4 +1,4 @@
-"""Utilidades mínimas sobre dbus-fast (llamadas directas, sin introspección)."""
+"""Minimal helpers on top of dbus-fast (direct calls, no introspection)."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ class DBusCallError(RuntimeError):
 
 
 class NoSessionBus(OSError):
-    """No hay bus de sesión (fuera de una sesión gráfica, en un contenedor…)."""
+    """No session bus (outside a graphical session, in a container…)."""
 
 
 async def session_bus() -> MessageBus:
@@ -44,7 +44,7 @@ async def get_prop(bus: MessageBus, dest: str, path: str, iface: str, prop: str)
 
 
 async def name_available(bus: MessageBus, name: str) -> bool:
-    """True si el nombre tiene dueño o es activable por DBus."""
+    """True if the name has an owner or is DBus-activatable."""
     (has,) = await call(bus, *DBUS, "NameHasOwner", "s", [name])
     if has:
         return True

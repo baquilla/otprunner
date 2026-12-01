@@ -1,4 +1,4 @@
-"""Selección de idioma y completitud de los catálogos."""
+"""Language selection and catalog completeness."""
 
 import gettext
 import re
@@ -24,10 +24,10 @@ def _env(monkeypatch, **env):
 @pytest.mark.parametrize(
     "env,expected",
     [
-        ({"LANGUAGE": "en_US:es", "LANG": "en_US.UTF-8"}, "Remove"),  # inglés preferido, aunque haya «es» después
+        ({"LANGUAGE": "en_US:es", "LANG": "en_US.UTF-8"}, "Remove"),  # English preferred, even with "es" after it
         ({"LANGUAGE": "es_ES:en", "LANG": "en_US.UTF-8"}, "Borrar"),
         ({"LANG": "es_ES.UTF-8"}, "Borrar"),
-        ({"LANGUAGE": "fr:es"}, "Borrar"),  # sin catálogo fr: siguiente de la lista
+        ({"LANGUAGE": "fr:es"}, "Borrar"),  # no fr catalog: next in the list
         ({"LANG": "C"}, "Remove"),
         ({}, "Remove"),
     ],

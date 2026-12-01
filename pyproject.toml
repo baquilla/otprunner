@@ -30,10 +30,10 @@ classifiers = [
     "Topic :: Utilities",
 ]
 dependencies = [
-    "dbus-fast>=2.0",       # DBus asyncio, Python puro: runner, Secret Service, KWallet, portales
+    "dbus-fast>=2.0",       # asyncio DBus in pure Python: runner, Secret Service, KWallet, portals
     "tomli>=2; python_version<'3.11'",
-    "segno>=1.6",           # generación de QR (export)
-    "zxing-cpp>=2.2",       # lectura de QR desde imagen
+    "segno>=1.6",           # QR code generation (export)
+    "zxing-cpp>=2.2",       # reading QR codes from images
     # 3.2.0 has no wheels for Python 3.10 and its sdist does not build.
     "zxing-cpp<3.2; python_version<'3.11'",
     "pillow>=10",
@@ -71,9 +71,9 @@ target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
-# Un if/else con dos textos traducibles se lee mejor que un ternario.
+# An if/else with two translatable strings reads better than a conditional expression.
 ignore = ["SIM108"]
 
 [tool.ruff.lint.per-file-ignores]
-# dbus-fast lee las firmas DBus de las anotaciones («s», «a(sss)»…), que no son tipos Python.
+# dbus-fast reads DBus signatures from the annotations ("s", "a(sss)"…), which are not Python types.
 "src/otprunner/runner.py" = ["F722", "F821"]

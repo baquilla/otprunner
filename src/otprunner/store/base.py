@@ -7,21 +7,21 @@ from ..otpauth import Account, OtpError
 
 
 class StoreError(RuntimeError):
-    """Error operando con el keystore."""
+    """Error while operating on the keystore."""
 
 
 class StoreUnavailable(StoreError):
-    """El backend no está disponible en este sistema."""
+    """The backend is not available on this system."""
 
 
 class Store(abc.ABC):
-    """Interfaz común. Los secretos se guardan como URI ``otpauth://``."""
+    """Common interface. Secrets are stored as ``otpauth://`` URIs."""
 
     backend: str = ""
 
     @abc.abstractmethod
     async def _load(self) -> dict[str, str]:
-        """Devuelve {nombre: uri} de todas las cuentas."""
+        """Return {name: uri} for all accounts."""
 
     @abc.abstractmethod
     async def _write(self, name: str, uri: str) -> None: ...
@@ -35,9 +35,9 @@ class Store(abc.ABC):
     async def describe(self) -> str:
         return self.backend
 
-    # --- API pública ------------------------------------------------------
+    # --- Public API -------------------------------------------------------
     async def all(self) -> dict[str, Account]:
-        """Todas las cuentas válidas, ordenadas por nombre. Las corruptas se omiten."""
+        """All valid accounts, sorted by name. Corrupt ones are skipped."""
         out = {}
         for name, uri in sorted((await self._load()).items(), key=lambda kv: kv[0].casefold()):
             try:

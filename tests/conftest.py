@@ -5,7 +5,7 @@ from otprunner import i18n
 
 @pytest.fixture(autouse=True)
 def english():
-    """Los tests comprueban los textos fuente (inglés); test_i18n prueba las traducciones."""
+    """Tests check the source (English) texts; test_i18n tests the translations."""
     i18n.setup("en")
     yield
     i18n.setup("en")

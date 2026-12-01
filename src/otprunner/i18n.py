@@ -1,8 +1,8 @@
-"""Traducciones con gettext. El idioma fuente es el inglés; los catálogos van en ``locale/``.
+"""Translations with gettext. The source language is English; catalogs live in ``locale/``.
 
-No usamos la selección por defecto de gettext: con ``LANGUAGE=en_US:es`` buscaría un
-catálogo «en», no lo encontraría y caería en el español aunque el usuario prefiera inglés.
-Aquí gana el primer idioma de la lista que sea inglés o que tenga catálogo.
+We do not use gettext's default selection: with ``LANGUAGE=en_US:es`` it would look for an
+"en" catalog, not find it and fall back to Spanish even though the user prefers English.
+Here the first language in the list that is English or has a catalog wins.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ def localedir() -> str:
 
 
 def available() -> list[str]:
-    """Idiomas con catálogo compilado (además del inglés, que es el fuente)."""
+    """Languages with a compiled catalog (besides English, the source language)."""
     base = files("otprunner") / "locale"
     if not base.is_dir():
         return []
@@ -49,7 +49,7 @@ def translation_for(language: str | None) -> gettext.NullTranslations:
 
 
 def setup(language: str | None = None) -> None:
-    """Fija el idioma (None = el del entorno). Llamar tras leer la configuración."""
+    """Sets the language (None = the environment's). Call after reading the config."""
     global _tr
     _tr = translation_for(language)
 
@@ -69,5 +69,5 @@ def ngettext(singular: str, plural: str, n: int) -> str:
 
 
 def N_(message: str) -> str:
-    """Marca una cadena para extraerla sin traducirla aún (se traduce donde se use)."""
+    """Marks a string for extraction without translating it yet (it is translated where used)."""
     return message

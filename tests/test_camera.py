@@ -14,17 +14,17 @@ def test_collector_single_otpauth():
 
 def test_collector_waits_for_all_batches_and_dedupes():
     msgs = []
-    uris = migration.encode(ACCS, batch_size=2)  # 3 lotes
+    uris = migration.encode(ACCS, batch_size=2)  # 3 batches
     c = camera.Collector(msgs.append)
     assert not c.feed(uris[1])
-    assert not c.feed(uris[1])  # repetido (la cámara lo lee muchas veces)
+    assert not c.feed(uris[1])  # repeated (the camera reads it many times)
     assert not c.feed(uris[0])
     assert c.feed(uris[2])
     assert len(c.texts) == 3 and len(msgs) == 2 and "Batch 2 of 3" in msgs[0]
 
 
 async def test_zbarcam_parsing(monkeypatch, tmp_path):
-    """Simula zbarcam con un script que imprime líneas como él."""
+    """Fake zbarcam with a script that prints lines like it does."""
     uri = ACCS[0].to_uri()
     fake = tmp_path / "zbarcam"
     fake.write_text(f"#!/bin/sh\necho 'EAN-13:1234567890128'\necho 'QR-Code:{uri}'\nexec sleep 30\n")

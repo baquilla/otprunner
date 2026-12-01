@@ -1,9 +1,9 @@
-"""Obtención de URIs OTP desde una captura de pantalla o el portapapeles.
+"""Getting OTP URIs from a screenshot or the clipboard.
 
-Captura: spectacle (región) → portal XDG Screenshot (interactivo; vale en Wayland) →
-gnome-screenshot → maim. Las imágenes contienen secretos: se escriben en
-``$XDG_RUNTIME_DIR/otprunner`` (tmpfs, 0700) y se borran siempre, incluida la que
-haya guardado el portal donde sea.
+Capture: spectacle (region) → XDG Screenshot portal (interactive; works on Wayland) →
+gnome-screenshot → maim. The images hold secrets: they are written to
+``$XDG_RUNTIME_DIR/otprunner`` (tmpfs, 0700) and always deleted, including the one
+the portal saved wherever it chose.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from .i18n import _
 
 log = logging.getLogger(__name__)
 
-CAPTURE_TIMEOUT = 180  # el usuario tiene que seleccionar la zona
+CAPTURE_TIMEOUT = 180  # the user has to select the area
 
 
 class CaptureError(RuntimeError):
@@ -48,22 +48,22 @@ def private_dir() -> Path:
     return d
 
 
-# --- decodificación -------------------------------------------------------------
+# --- decoding ------------------------------------------------------------------
 def decode_qr(path: Path) -> list[str]:
-    """Textos de todos los QR de la imagen."""
+    """Texts of all the QR codes in the image."""
     import zxingcpp
     from PIL import Image
 
     with Image.open(path) as img:
         img.load()
         results = zxingcpp.read_barcodes(img)
-        if not results:  # QR pequeños o con poco contraste: probar ampliado y en grises
+        if not results:  # small or low-contrast QR codes: try upscaled and in grayscale
             big = img.convert("L").resize((img.width * 2, img.height * 2))
             results = zxingcpp.read_barcodes(big)
     return [r.text for r in results if r.text]
 
 
-# --- captura ------------------------------------------------------------------
+# --- capture ------------------------------------------------------------------
 async def _run(cmd: list[str], timeout: float = CAPTURE_TIMEOUT) -> int:
     try:
         r = await proc.run(cmd, timeout)
@@ -79,7 +79,7 @@ def _x11() -> bool:
 
 
 async def _portal(bus, out: Path) -> Path:
-    """org.freedesktop.portal.Screenshot interactivo. Devuelve la ruta que haya elegido el portal."""
+    """Interactive org.freedesktop.portal.Screenshot. Returns the path the portal chose."""
     try:
         code, results = await portal.request(
             bus,
@@ -114,7 +114,7 @@ async def providers(bus) -> list[str]:
 
 
 async def screenshot(bus, provider: str, out: Path) -> Path:
-    """Captura una zona elegida por el usuario. Devuelve la ruta de la imagen."""
+    """Capture an area chosen by the user. Returns the image path."""
     if provider == "portal":
         return await _portal(bus, out)
     cmd = {
@@ -133,11 +133,11 @@ async def screenshot(bus, provider: str, out: Path) -> Path:
 
 
 async def from_screen(bus, delay: float = 0.4) -> list[str]:
-    """Pide al usuario una zona de pantalla y devuelve los textos de los QR que haya."""
+    """Ask the user for a screen area and return the texts of any QR codes in it."""
     provs = await providers(bus)
     if not provs:
         raise CaptureError(_("no screen capture tool: install spectacle or xdg-desktop-portal"))
-    await asyncio.sleep(delay)  # que KRunner termine de cerrarse
+    await asyncio.sleep(delay)  # let KRunner finish closing
     out = private_dir() / f"capture-{secrets.token_hex(6)}.png"
     errors = []
     for prov in provs:
@@ -163,7 +163,7 @@ async def from_screen(bus, delay: float = 0.4) -> list[str]:
     raise CaptureError("; ".join(errors))
 
 
-# --- portapapeles ---------------------------------------------------------------
+# --- clipboard -----------------------------------------------------------------
 async def _read_cmd(cmd: list[str]) -> bytes | None:
     if not shutil.which(cmd[0]):
         return None
@@ -196,7 +196,7 @@ async def clipboard_text(bus) -> str:
 
 
 async def clipboard_image_qr() -> list[str]:
-    """QR de una imagen copiada al portapapeles (p. ej. «copiar imagen» en el navegador)."""
+    """QR codes from an image copied to the clipboard (e.g. "copy image" in the browser)."""
     cmds = []
     if os.environ.get("WAYLAND_DISPLAY"):
         cmds.append(["wl-paste", "-t", "image/png"])

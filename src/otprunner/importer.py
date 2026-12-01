@@ -1,4 +1,4 @@
-"""Extracción de cuentas de texto libre (otpauth:// y otpauth-migration://) y alta en el almacén."""
+"""Extracts accounts from free text (otpauth:// and otpauth-migration://) and adds them to the store."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ class Parsed:
 
 
 def parse_text(text: str) -> Parsed:
-    """Busca todas las URIs OTP en ``text``. Los errores no abortan el resto."""
+    """Finds every OTP URI in ``text``. Errors do not abort the rest."""
     out = Parsed()
     for uri in _URI_RE.findall(text):
         try:
@@ -39,9 +39,9 @@ def parse_text(text: str) -> Parsed:
 @dataclass
 class ImportResult:
     added: list[str] = field(default_factory=list)
-    skipped: list[str] = field(default_factory=list)  # mismo secreto y misma URI ya presentes
-    updated: list[str] = field(default_factory=list)  # mismo secreto: URI sustituida, nombre intacto
-    renamed: list[tuple[str, str]] = field(default_factory=list)  # (deseado, asignado)
+    skipped: list[str] = field(default_factory=list)  # same secret and same URI already present
+    updated: list[str] = field(default_factory=list)  # same secret: URI replaced, name kept
+    renamed: list[tuple[str, str]] = field(default_factory=list)  # (wanted, assigned)
 
 
 def _unique(name: str, taken: set[str]) -> str:
@@ -54,12 +54,12 @@ def _unique(name: str, taken: set[str]) -> str:
 
 
 async def import_accounts(store: Store, accounts: list[Account], name: str | None = None) -> ImportResult:
-    """Da de alta ``accounts``.
+    """Adds ``accounts`` to the store.
 
-    - Si ya existe una cuenta con el mismo secreto, conserva su nombre y se sustituye su URI
-      por la que llega (o se omite si es idéntica).
-    - Si el nombre está ocupado por otra cuenta, se añade un sufijo « (n)».
-    - ``name`` solo se usa si hay una única cuenta.
+    - If an account with the same secret already exists, it keeps its name and its URI is
+      replaced by the incoming one (or skipped if identical).
+    - If the name is taken by another account, a " (n)" suffix is added.
+    - ``name`` is only used when there is a single account.
     """
     if name and len(accounts) != 1:
         name = None

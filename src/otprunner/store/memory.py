@@ -4,7 +4,7 @@ from .base import Store
 
 
 class MemoryStore(Store):
-    """Almacén en memoria, para tests."""
+    """In-memory store, for tests."""
 
     backend = "memory"
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Vuelca la estructura de URIs ``otpauth-migration://`` sin mostrar secretos.
+"""Dump the structure of ``otpauth-migration://`` URIs without showing secrets.
 
-Sirve para comparar una exportación de Google Authenticator con la que genera OTPRunner:
-muestra cada campo protobuf (número, tipo de cable y valor o longitud). Los secretos nunca
-se muestran; nombres e issuers solo con ``--names``.
+Useful to compare a Google Authenticator export with the one OTPRunner generates:
+it shows each protobuf field (number, wire type and value or length). Secrets are never
+shown; names and issuers only with ``--names``.
 
     zbarcam --raw -1 /dev/video0 | scripts/migration-dump.py
     scripts/migration-dump.py 'otpauth-migration://offline?data=…'
@@ -49,36 +49,36 @@ def fields(b: bytes):
             yield num, wt, b[i : i + 4], i
             i += 4
         else:
-            raise ValueError(f"tipo de cable {wt} en el byte {i}")
+            raise ValueError(f"wire type {wt} at byte {i}")
 
 
 def dump(uri: str, names: bool) -> None:
     q = parse_qs(urlsplit(uri.strip()).query)
     raw = q["data"][0]
     print(
-        f"URI: {len(uri.strip())} caracteres; data base64: {len(raw)} (padding {'sí' if raw.endswith('=') else 'no'}, "
-        f"«+» {'sí' if '+' in raw else 'no'}, «%» en la URI {'sí' if '%' in uri else 'no'})"
+        f"URI: {len(uri.strip())} characters; data base64: {len(raw)} (padding {'yes' if raw.endswith('=') else 'no'}, "
+        f"'+' {'yes' if '+' in raw else 'no'}, '%' in the URI {'yes' if '%' in uri else 'no'})"
     )
     payload = base64.b64decode(raw + "=" * (-len(raw) % 4))
     print(f"payload: {len(payload)} bytes")
     for num, wt, v, _pos in fields(payload):
-        label = TOP.get(num, f"¿campo {num}?")
+        label = TOP.get(num, f"field {num}?")
         if num == 1 and wt == 2:
             print(f"  [{num}] {label} ({len(v)} bytes)")
             for n2, wt2, v2, _p2 in fields(v):
-                l2 = OTP.get(n2, f"¿campo {n2}?")
+                l2 = OTP.get(n2, f"field {n2}?")
                 if wt2 == 0:
                     print(f"      [{n2}] {l2} = {v2}")
                 elif n2 in (2, 3) and names:
                     print(f"      [{n2}] {l2} = {v2.decode('utf-8', 'replace')!r}")
                 elif n2 not in OTP and wt2 == 2:
-                    # Campo desconocido: su estructura, por si es un mensaje anidado (sin valores).
+                    # Unknown field: its structure, in case it is a nested message (no values).
                     try:
                         inner = ", ".join(
                             f"[{a}] wt{b}" + (f"={c}" if b == 0 else f" {len(c)}B") for a, b, c, _ in fields(v2)
                         )
                     except (ValueError, IndexError):
-                        inner = "no es protobuf"
+                        inner = "not protobuf"
                     print(f"      [{n2}] {l2}: {len(v2)} bytes (wt {wt2}): {inner}")
                 else:
                     print(f"      [{n2}] {l2}: {len(v2)} bytes (wt {wt2})")

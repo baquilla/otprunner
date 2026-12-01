@@ -1,4 +1,4 @@
-"""Flujo de alta compartido por el runner y la CLI: obtener URIs → importar → resumir."""
+"""Add flow shared by the runner and the CLI: get URIs → import → summarize."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ class Outcome:
         return bool(self.result.added or self.result.updated or self.result.skipped)
 
     def summary(self) -> tuple[str, str]:
-        """(título, cuerpo) para notificación o consola."""
+        """(title, body) for a notification or the console."""
         r, p = self.result, self.parsed
         lines = []
         if r.added:
@@ -68,7 +68,7 @@ async def acquire(
     device: str | None = None,
     progress: Callable[[str], None] | None = None,
 ) -> tuple[importer.Parsed, list[str]]:
-    """Devuelve las cuentas encontradas y avisos para el usuario."""
+    """Return the accounts found and warnings for the user."""
     if source == "uri":
         return importer.parse_text(uri or ""), []
     if source == "camera":
@@ -85,8 +85,8 @@ async def acquire(
             hint = clipboard.reader_hint()
             return parsed, [hint] if hint and not parsed.accounts else []
         notes = []
-        # Klipper no permite borrar una entrada concreta del historial (ni vaciar el
-        # portapapeles si «evitar portapapeles vacío» está activo): solo podemos avisar.
+        # Klipper cannot delete a single history entry (nor empty the clipboard when
+        # "prevent empty clipboard" is on): we can only warn.
         if parsed.accounts and bus is not None and await name_available(bus, "org.kde.klipper"):
             notes.append(_("The URI with the secret is still in the Klipper history: delete it from its menu."))
         return parsed, notes

@@ -1,4 +1,4 @@
-"""Diálogos mínimos para el runner: kdialog → zenity. Sin herramienta, devuelven None."""
+"""Minimal dialogs for the runner: kdialog → zenity. Without a tool, they return None."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ async def _run(cmd: list[str]) -> tuple[int, str]:
 
 
 _MONITOR_RE = re.compile(r"(\d+)/\d+x(\d+)/\d+\+(-?\d+)\+(-?\d+)")
-# Espacio que se quedan la barra de título, los botones del visor y el panel del escritorio.
+# Space taken by the title bar, the viewer buttons and the desktop panel.
 _CHROME_W, _CHROME_H = 80, 160
 
 
@@ -43,7 +43,7 @@ def _out(cmd: list[str]) -> str:
 
 
 def monitors(listing: str | None = None) -> list[tuple[int, int, int, int]]:
-    """(ancho, alto, x, y) de cada monitor, según ``xrandr --listmonitors`` (X11 y XWayland)."""
+    """(width, height, x, y) of each monitor, from ``xrandr --listmonitors`` (X11 and XWayland)."""
     text = _out(["xrandr", "--listmonitors"]) if listing is None else listing
     return [tuple(map(int, m.groups())) for m in _MONITOR_RE.finditer(text)]  # type: ignore[misc]
 
@@ -55,10 +55,10 @@ def pointer(text: str | None = None) -> tuple[int, int] | None:
 
 
 def image_area(default: tuple[int, int] = (1280, 760), mons=None, ptr=None) -> tuple[int, int]:
-    """Tamaño máximo de una imagen para que su ventana quepa en pantalla.
+    """Largest image size whose window still fits on screen.
 
-    Usa el monitor donde está el puntero (donde KDE abre las ventanas nuevas); si no se
-    sabe, el más pequeño, para que quepa en cualquiera.
+    Uses the monitor under the pointer (where KDE opens new windows); if unknown,
+    the smallest one, so that it fits on any.
     """
     mons = monitors() if mons is None else mons
     if not mons:
@@ -110,13 +110,13 @@ async def ask_text(title: str, label: str, default: str = "") -> str | None:
 
 
 async def show_image(path: Path, title: str) -> None:
-    """Muestra la imagen y espera a que el usuario cierre la ventana."""
+    """Shows the image and waits for the user to close the window."""
     t = tool()
     if t == "kdialog":
         await _run(["kdialog", "--title", title, "--imgbox", str(path)])
     elif t == "zenity" and shutil.which("xdg-open"):
-        # zenity no muestra imágenes: abrimos el visor del sistema y esperamos a que el
-        # usuario confirme para poder borrar el fichero.
+        # zenity does not show images: open the system viewer and wait for the user
+        # to confirm, so the file can be deleted.
         await _run(["xdg-open", str(path)])
         await _run(
             [

@@ -1,4 +1,4 @@
-"""Diagnóstico del entorno: qué keystore y herramientas hay y cuáles se usarían."""
+"""Environment diagnosis: which keystores and tools are present and which would be used."""
 
 from __future__ import annotations
 
@@ -197,7 +197,7 @@ async def run() -> int:
         sections = []
 
         sec = Section(_("Keystore (backend = {backend})").format(backend=cfg.backend))
-        impl = {"secretservice": secretservice.SecretServiceStore, "kwallet": kwallet.KWalletStore}  # orden: BACKENDS
+        impl = {"secretservice": secretservice.SecretServiceStore, "kwallet": kwallet.KWalletStore}  # order: BACKENDS
         chosen = None
         for name in BACKENDS:
             try:

@@ -1,4 +1,4 @@
-"""Cuentas ficticias para demostraciones y capturas (``otprunner serve --demo``)."""
+"""Fake accounts for demos and screenshots (``otprunner serve --demo``)."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ ACCOUNTS = (
 
 
 def store() -> MemoryStore:
-    """Almacén en memoria con secretos aleatorios: nada de esto existe fuera del proceso."""
+    """In-memory store with random secrets: none of this exists outside the process."""
     s = MemoryStore()
     for issuer, name in ACCOUNTS:
         acc = Account(secret=secrets.token_bytes(20), name=name, issuer=issuer)

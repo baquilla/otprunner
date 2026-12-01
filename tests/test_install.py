@@ -15,7 +15,7 @@ def test_generated_files(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
     desktop = install.runner_desktop(config.Config())
     assert "X-Plasma-API=DBus" in desktop and "X-Plasma-API-Minimum-Version=2.0" in desktop
-    assert "\\s" not in desktop  # en .desktop «\s» significa espacio
+    assert "\\s" not in desktop  # en .desktop "\s" significa espacio
     svc = install.dbus_service(systemd=True)
     assert "SystemdService=otprunner.service" in svc and " -m otprunner serve" in svc
     assert "SystemdService" not in install.dbus_service(systemd=False)

@@ -1,15 +1,15 @@
-"""Configuración opcional en ``$XDG_CONFIG_HOME/otprunner/config.toml``.
+"""Optional configuration in ``$XDG_CONFIG_HOME/otprunner/config.toml``.
 
-Ejemplo::
+Example::
 
     backend = "auto"            # auto | secretservice | kwallet
-    keywords = ["otp", "otpr"]  # palabras clave en KRunner
-    idle_timeout = 600          # segundos sin uso antes de cerrar el servicio (0 = nunca)
-    show_codes = "selected"     # selected: solo en la línea seleccionada | always | never
-    on_select = "auto"          # auto | copy | type: qué hace Enter con el código (auto: type si se puede)
-    max_results = 7             # resultados devueltos: KRunner reparte 15 entre los runners que respondan
-    language = "es"             # idioma de la interfaz (por defecto, el del escritorio)
-    camera = "/dev/video0"      # dispositivo de la cámara (por defecto, el del lector)
+    keywords = ["otp", "otpr"]  # KRunner keywords
+    idle_timeout = 600          # idle seconds before the service quits (0 = never)
+    show_codes = "selected"     # selected: only on the selected line | always | never
+    on_select = "auto"          # auto | copy | type: what Enter does with the code (auto: type if possible)
+    max_results = 7             # results returned: KRunner shares 15 among the runners that answer
+    language = "es"             # UI language (default: the desktop's)
+    camera = "/dev/video0"      # camera device (default: the scanner's)
 """
 
 from __future__ import annotations

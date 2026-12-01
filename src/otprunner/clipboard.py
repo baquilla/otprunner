@@ -1,4 +1,4 @@
-"""Copia al portapapeles con el primer proveedor disponible: Klipper → wl-copy → xclip → xsel."""
+"""Copy to the clipboard with the first available provider: Klipper → wl-copy → xclip → xsel."""
 
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ async def providers(bus) -> list[str]:
 
 
 async def copy(text: str, bus=None) -> str:
-    """Copia ``text`` y devuelve el nombre del proveedor usado."""
+    """Copy ``text`` and return the name of the provider used."""
     errors = []
     if bus is not None:
         try:
@@ -63,8 +63,8 @@ async def copy(text: str, bus=None) -> str:
             errors.append(f"klipper: {e}")
     for name, cmd in _commands():
         try:
-            # xclip/xsel/wl-copy se quedan en segundo plano sirviendo la selección:
-            # no capturamos su salida para no esperar a que terminen.
+            # xclip/xsel/wl-copy stay in the background serving the selection:
+            # we do not capture their output so as not to wait for them to exit.
             proc = await asyncio.create_subprocess_exec(
                 *cmd,
                 stdin=asyncio.subprocess.PIPE,

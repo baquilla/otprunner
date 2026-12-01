@@ -1,5 +1,5 @@
-"""Export a QR para pasar cuentas al móvil: una cuenta, su ``otpauth://`` (lo lee cualquier
-app); varias, QR de migración de Google Authenticator."""
+"""QR export to move accounts to a phone: one account, its ``otpauth://`` (any app reads it);
+several, Google Authenticator migration QR codes."""
 
 from __future__ import annotations
 
@@ -15,15 +15,15 @@ from .otpauth import Account, OtpError
 class Export:
     uris: list[str] = field(default_factory=list)
     exported: list[str] = field(default_factory=list)
-    skipped: list[tuple[str, str]] = field(default_factory=list)  # (nombre, motivo)
+    skipped: list[tuple[str, str]] = field(default_factory=list)  # (name, reason)
 
 
 def build(
     accounts: dict[str, Account], batch_size: int = migration.DEFAULT_BATCH, single_otpauth: bool = True
 ) -> Export:
-    """Codifica las cuentas compatibles; las demás se listan en ``skipped``.
+    """Encodes the compatible accounts; the rest are listed in ``skipped``.
 
-    Con una sola cuenta (y ``single_otpauth``) se exporta su URI ``otpauth://`` tal cual.
+    With a single account (and ``single_otpauth``) its ``otpauth://`` URI is exported as is.
     """
     out = Export()
     if single_otpauth and len(accounts) == 1:
@@ -32,7 +32,7 @@ def build(
     ok: list[Account] = []
     for name, acc in accounts.items():
         try:
-            migration.encode([acc])  # valida (periodo 30 s, 6/8 dígitos)
+            migration.encode([acc])  # validates (30 s period, 6/8 digits)
         except OtpError as e:
             out.skipped.append((name, str(e).split(": ", 1)[-1]))
             continue
@@ -54,7 +54,7 @@ def write_png(uri: str, directory: Path, scale: int = 6) -> Path:
 def write_sheet(
     uris: list[str], captions: list[str], directory: Path, max_width: int = 1280, max_height: int = 760
 ) -> Path:
-    """Todos los QR en una sola imagen, en rejilla y con su pie («1/2»…), del mismo tamaño."""
+    """All QR codes in one image, in a grid, each with its caption ("1/2"…), all the same size."""
     import io
     import math
 
@@ -65,7 +65,7 @@ def write_sheet(
     cols = min(n, 3) if n <= 3 else math.ceil(math.sqrt(n))
     rows = math.ceil(n / cols)
     gap, caption_h = 24, 40
-    # Por debajo de ~180 px el móvil ya no lee bien un QR de 10 cuentas.
+    # Below ~180 px a phone no longer reads a 10-account QR code well.
     size = max(
         min((max_width - gap * (cols + 1)) // cols, (max_height - (gap + caption_h) * rows - gap) // rows, 480), 180
     )

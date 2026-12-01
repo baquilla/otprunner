@@ -3,7 +3,7 @@ import pytest
 from otprunner import migration
 from otprunner.otpauth import Account, OtpError, b32encode
 
-# Ejemplo público de exportación de Google Authenticator.
+# Public Google Authenticator export example.
 SAMPLE = (
     "otpauth-migration://offline?data=CjEKCkhlbGxvId6tvu8SGEV4YW1wbGU6YWxpY2VAZ29vZ2xlLmNvbRoHRXhhbXBsZSABKAEwAhAB"
     "GAEgACjr4JKCAg%3D%3D"
@@ -54,7 +54,7 @@ def test_hotp_roundtrip():
 
 
 def test_plus_unescaped_in_data():
-    # Algunas herramientas no escapan '+' en el query string.
+    # Some tools don't escape '+' in the query string.
     accs = _accounts(4)
     (uri,) = migration.encode(accs)
     from urllib.parse import unquote

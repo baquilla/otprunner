@@ -1,8 +1,8 @@
-"""Backend Secret Service (org.freedesktop.secrets): GNOME Keyring, KeePassXC, KWallet ≥ KF 5.97.
+"""Secret Service backend (org.freedesktop.secrets): GNOME Keyring, KeePassXC, KWallet ≥ KF 5.97.
 
-Cada cuenta es un item de la colección por defecto con atributos
-``application=<app>`` y ``account=<nombre>``; el secreto es la URI otpauth.
-La sesión usa el algoritmo ``plain`` (el secreto viaja por el bus de sesión del usuario).
+Each account is an item in the default collection with attributes
+``application=<app>`` and ``account=<name>``; the secret is the otpauth URI.
+The session uses the ``plain`` algorithm (the secret travels over the user's session bus).
 """
 
 from __future__ import annotations
@@ -88,7 +88,7 @@ class SecretServiceStore(Store):
         except DBusCallError:
             return "Secret Service"
 
-    # --- desbloqueo y prompts ---------------------------------------------
+    # --- unlocking and prompts -------------------------------------------
     async def _prompt(self, prompt: str):
         if prompt == "/":
             return None

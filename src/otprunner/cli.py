@@ -1,4 +1,4 @@
-"""CLI de OTPRunner. Mismos comandos que el runner de KRunner."""
+"""OTPRunner CLI. Same commands as the KRunner runner."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ def _match(names, pattern: str | None) -> list[str]:
 
 
 def _resolve(names, pattern: str) -> str:
-    """Nombre exacto, o el único que contiene ``pattern``."""
+    """Exact name, or the only one that contains ``pattern``."""
     if pattern in names:
         return pattern
     hits = _match(names, pattern)

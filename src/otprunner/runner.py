@@ -1,8 +1,8 @@
-"""Runner de KRunner por DBus (interfaz org.kde.krunner1).
+"""KRunner runner over DBus (org.kde.krunner1 interface).
 
-El servicio se activa por DBus (vía systemd de usuario si existe), cachea las cuentas
-mientras dura la sesión de KRunner y se cierra solo tras un rato sin uso, de modo que
-los secretos no se quedan en memoria indefinidamente.
+The service is DBus-activated (through the systemd user instance if there is one), caches
+the accounts for the length of the KRunner session and exits by itself after a while
+unused, so the secrets do not stay in memory indefinitely.
 """
 
 import asyncio
@@ -24,32 +24,32 @@ from .store import Store, StoreError, open_store
 
 log = logging.getLogger(__name__)
 
-# Identificador inverso del proyecto (sirve también como app-id de Flathub).
+# Reverse-DNS project identifier (also used as the Flathub app-id).
 BUS_NAME = "io.github.baquilla.otprunner"
-ICON = "otprunner"  # instalado en hicolor por «otprunner install»
+ICON = "otprunner"  # installed into hicolor by "otprunner install"
 OBJECT_PATH = "/runner"
 
 # Plasma::QueryMatch::Type
 EXACT, POSSIBLE, INFORMATIONAL = 100, 30, 50
 SEP = "\x1f"
 TARGET_TTL = 10.0  # seconds a target window stays valid after the last query
-# Cabecera de grupo en KRunner.
+# Group header in KRunner.
 CATEGORY = APP_NAME
-# KRunner (Milou) muestra como mucho 15 resultados, repartidos entre los runners que
-# respondan; recortamos a ``max_results`` para que los comandos y el «hay más» quepan.
-# Subcomandos en el orden en que se sugieren; «rm» es alias de «remove».
+# KRunner (Milou) shows at most 15 results, shared among the runners that answer;
+# we cut to ``max_results`` so the commands and the "more" entry fit.
+# Subcommands in the order they are suggested; "rm" is an alias of "remove".
 COMMANDS = ("add", "rename", "remove", "export")
 ALIASES = {"rm": "remove"}
 
 
 def fmt_code(code: str) -> str:
-    """123456 → «123 456»; 12345678 → «1234 5678»."""
+    """123456 → "123 456"; 12345678 → "1234 5678"."""
     half = len(code) // 2
     return f"{code[:half]} {code[half:]}"
 
 
 class Runner:
-    """Lógica independiente de DBus (testeable con MemoryStore)."""
+    """Logic independent of DBus (testable with MemoryStore)."""
 
     def __init__(self, cfg: config.Config, store_factory, bus=None, cache_ttl: float = 60.0) -> None:
         self.cfg = cfg
@@ -66,9 +66,9 @@ class Runner:
         self._last_match = 0.0
         self._session_open = False
 
-    # --- consultas ----------------------------------------------------------
+    # --- queries ------------------------------------------------------------
     def parse(self, query: str) -> str | None:
-        """Devuelve el filtro si la consulta es nuestra, o None."""
+        """Return the filter if the query is ours, or None."""
         q = query.strip()
         head, _sep, rest = q.partition(" ")
         if head.casefold() in (k.casefold() for k in self.cfg.keywords):
@@ -81,7 +81,7 @@ class Runner:
         return self._store
 
     async def accounts(self, refresh: bool = False) -> dict[str, Account]:
-        async with self._lock:  # una sola carga (y un solo diálogo de desbloqueo) a la vez
+        async with self._lock:  # one load (and one unlock dialog) at a time
             fresh = self._cache is not None and time.monotonic() - self._cache_at < self.cache_ttl
             if fresh and not refresh:
                 return self._cache
@@ -131,7 +131,7 @@ class Runner:
             text = _("No accounts yet")
         else:
             text = _("No account matches “{filter}”").format(filter=flt)
-        # EXACT y en nuestra categoría: si no, KRunner la pone aparte y debajo de los comandos.
+        # EXACT and in our category: otherwise KRunner puts it apart, below the commands.
         return ("none", text, "dialog-information", EXACT, 0.5, {"category": CATEGORY})
 
     async def match(self, query: str) -> list:
@@ -173,9 +173,9 @@ class Runner:
         out = []
         for i, name in enumerate(names):
             a = accounts[name]
-            # KRunner no refresca los resultados mientras no cambie la consulta, así que
-            # mostramos datos que siguen siendo ciertos: hasta cuándo vale y el siguiente.
-            # Enter copia siempre el código vigente (se calcula en Run).
+            # KRunner does not refresh the results until the query changes, so we show
+            # data that stays true: until when it is valid, and the next one.
+            # Enter always uses the current code (computed in Run).
             mode = self.cfg.show_codes
             if a.type == "hotp":
                 if typing:
@@ -189,7 +189,7 @@ class Runner:
                     time=time.strftime("%H:%M:%S", time.localtime(expires)), code=fmt_code(a.code(expires))
                 )
             elif mode == "selected":
-                # Plasma 5 solo muestra el subtítulo de la línea seleccionada.
+                # Plasma 5 only shows the subtitle of the selected line.
                 text, sub = name, fmt_code(a.code(now))
             elif typing:  # never
                 text, sub = name, _("Enter types the code")
@@ -213,10 +213,10 @@ class Runner:
             return ["copy"]
         return ["type"] if keyboard.method() else []
 
-    # --- ayudas de navegación ---------------------------------------------------
+    # --- navigation helpers -----------------------------------------------------
     @staticmethod
     def _fit(names: list[str], slots: int) -> tuple[list[str], int]:
-        """Recorta a ``slots`` entradas, reservando una para «+N más» si hace falta."""
+        """Cut to ``slots`` entries, keeping one for "+N more" if needed."""
         if len(names) <= slots:
             return names, 0
         keep = max(1, slots - 1)
@@ -243,7 +243,7 @@ class Runner:
         )
 
     def _command_matches(self, cmds) -> list:
-        """Sugerencias de subcomando; al elegirlas, KRunner se reabre con «otp <cmd> »."""
+        """Subcommand suggestions; choosing one reopens KRunner with "otp <cmd> "."""
         kw = self.cfg.keywords[0]
         info = {
             "add": (
@@ -351,7 +351,7 @@ class Runner:
             path = exporting.write_png(exp.uris[0], d)
             title = _("{app}: {name} — scan it with your authenticator app").format(app=APP_NAME, name=exp.exported[0])
         else:
-            # Todos a la vez: en la pantalla del PC caben y el móvil los va leyendo en orden.
+            # All at once: they fit on the PC screen and the phone reads them in order.
             captions = [f"{i}/{n}" for i in range(1, n + 1)]
             max_w, max_h = await asyncio.to_thread(dialogs.image_area)
             path = exporting.write_sheet(exp.uris, captions, d, max_width=max_w, max_height=max_h)
@@ -463,7 +463,7 @@ class Runner:
         target = self._fresh_target()
         kind, _sep, name = match_id.partition(SEP)
         if kind == "query":
-            await asyncio.sleep(0.2)  # dejar que KRunner se cierre antes de reabrirlo
+            await asyncio.sleep(0.2)  # let KRunner close before reopening it
             await self._query(name)
             return
         if kind == "add":
@@ -539,7 +539,7 @@ class KRunnerInterface(ServiceInterface):
 
     @method()
     async def Run(self, match_id: "s", action_id: "s"):
-        # No bloquear a KRunner: la copia y la notificación siguen en segundo plano.
+        # Do not block KRunner: the copy and the notification go on in the background.
         asyncio.get_running_loop().create_task(self.runner.run(match_id, action_id))
 
     @method()

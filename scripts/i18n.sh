@@ -1,8 +1,8 @@
 #!/bin/sh
-# Mantenimiento de traducciones (requiere: pip install -e '.[dev]').
-#   scripts/i18n.sh update    extrae las cadenas y actualiza los .po
-#   scripts/i18n.sh compile   compila los .mo que van en el paquete
-#   scripts/i18n.sh init XX   crea el catálogo de un idioma nuevo
+# Translation maintenance (needs: pip install -e '.[dev]').
+#   scripts/i18n.sh update    extracts the strings and updates the .po files
+#   scripts/i18n.sh compile   compiles the .mo files shipped in the package
+#   scripts/i18n.sh init XX   creates the catalog for a new language
 set -eu
 cd "$(dirname "$0")/.."
 LOCALE=src/otprunner/locale
@@ -17,5 +17,5 @@ case "${1:-}" in
   init)
     pybabel init -i "$POT" -d "$LOCALE" -D otprunner -l "$2" ;;
   *)
-    echo "uso: $0 update | compile | init <idioma>" >&2; exit 2 ;;
+    echo "usage: $0 update | compile | init <language>" >&2; exit 2 ;;
 esac

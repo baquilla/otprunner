@@ -42,7 +42,7 @@ async def test_match_filters_and_formats(store):
     assert props["subtext"].startswith("valid until ") and "next: " in props["subtext"]
     ms = await r.match("otp a")
     assert {m[0].split(runner.SEP)[1] for m in ms if m[0].startswith("code")} == {"GitHub:alice", "PayPal:bob"}
-    assert ms[-1][0] == f"query{runner.SEP}otp add "  # comando sugerido al final
+    assert ms[-1][0] == f"query{runner.SEP}otp add "  # suggested command at the end
     assert (await r.match("otp zzz"))[0][0] == "none"
 
 
@@ -59,7 +59,7 @@ async def test_cache_and_forget(store):
     r = make(store)
     await r.match("otp")
     store.data.clear()
-    assert len(await r.match("otp pay")) == 1  # cacheado
+    assert len(await r.match("otp pay")) == 1  # cached
     r.forget()
     assert (await r.match("otp pay"))[0][0] == "none"
 
@@ -77,7 +77,7 @@ async def test_run_copies_and_advances_hotp(store, monkeypatch):
     await r.run(f"code{runner.SEP}hotp", "")
     assert copied == ["755224", "287082"]
     assert (await store.get("hotp")).counter == 2
-    await r.run(f"code{runner.SEP}noexiste", "")  # no debe lanzar
+    await r.run(f"code{runner.SEP}noexiste", "")  # must not raise
     assert len(copied) == 2
 
 
@@ -122,10 +122,10 @@ async def test_run_add_from_screen(store, monkeypatch):
 
     monkeypatch.setattr(capture, "from_screen", fake_screen)
     r = make(store)
-    await r.match("otp")  # llena la caché
+    await r.match("otp")  # fills the cache
     await r.run(f"add{runner.SEP}screen{runner.SEP}", "")
     names = [m[0].split(runner.SEP)[1] for m in await r.match("otp X:") if m[0].startswith("code")]
-    assert names == ["X:n1", "X:n2"]  # la caché se invalidó
+    assert names == ["X:n1", "X:n2"]  # the cache was invalidated
 
 
 async def test_run_add_cancelled_is_silent(store, monkeypatch):
@@ -166,7 +166,7 @@ async def test_run_rm_rename_with_dialogs(store, monkeypatch):
     monkeypatch.setattr(dialogs, "ask_text", ask_text)
     r = make(store)
     await r.run(f"remove{runner.SEP}hotp", "")
-    assert "hotp" in store.data  # cancelado
+    assert "hotp" in store.data  # cancelled
     answers["confirm"] = True
     await r.run(f"remove{runner.SEP}hotp", "")
     assert "hotp" not in store.data
@@ -209,7 +209,7 @@ async def test_empty_query_shows_commands_only(store):
 
 async def test_prefix_suggests_commands_after_accounts(store):
     ms = await make(store).match("otp re")
-    assert _ids(ms) == ["none", f"query{runner.SEP}otp rename ", f"query{runner.SEP}otp remove "]  # ninguna con «re»
+    assert _ids(ms) == ["none", f"query{runner.SEP}otp rename ", f"query{runner.SEP}otp remove "]  # none with "re"
     ms = await make(store).match("otp h")
     assert _ids(ms)[0] == f"code{runner.SEP}GitHub:alice" and _ids(ms)[-1] != f"query{runner.SEP}otp add "
 
@@ -233,7 +233,7 @@ async def test_max_results_configurable():
     for i in range(30):
         await s.put(f"acc{i:02d}a", Account(secret=bytes([i + 1]) * 10, name=f"a{i}"))
     r = make(s)
-    assert r.cfg.max_results == 7  # por defecto
+    assert r.cfg.max_results == 7  # default
     ms = await r.match("otp a")
     assert len(ms) == 7 and ms[-1][0] == f"query{runner.SEP}otp add " and "+25 more" in ms[-2][1]
 

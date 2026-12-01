@@ -98,7 +98,7 @@ Ideas and planned work; discussion and help welcome in the
 - [ ] **Flathub**, so it shows up in Discover.
 - [ ] **GNOME Shell** search provider.
 - [ ] More translations.
-- [ ] Translate the remaining Spanish code comments to English.
+- [x] Translate the remaining Spanish code comments to English.
 
 ## License
 

@@ -1,7 +1,7 @@
-"""OTPRunner: códigos TOTP en KRunner con secretos en el keystore del sistema."""
+"""OTPRunner: TOTP codes in KRunner with the secrets in the system keystore."""
 
 __version__ = "0.2.2"
 
-# Nombre de producto para todo lo visible (notificaciones, diálogos, KRunner).
-# Los identificadores técnicos (comando, paquete, DBus, ficheros) van en minúsculas.
+# Product name for everything visible (notifications, dialogs, KRunner).
+# Technical identifiers (command, package, DBus, files) stay lowercase.
 APP_NAME = "OTPRunner"

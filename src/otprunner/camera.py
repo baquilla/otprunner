@@ -1,7 +1,7 @@
-"""Lectura de QR con la cámara: zbarcam → OpenCV (opcional: ``pipx inject otprunner opencv-python``).
+"""QR reading with the camera: zbarcam → OpenCV (optional: ``pipx inject otprunner opencv-python``).
 
-La cámara sigue abierta hasta leer un QR otpauth://, o todos los lotes de una
-exportación de Google (avisando del progreso), o hasta que el usuario cierra la ventana.
+The camera stays open until it reads an otpauth:// QR code, or every batch of a
+Google export (reporting progress), or until the user closes the window.
 """
 
 from __future__ import annotations
@@ -56,7 +56,7 @@ def install_hint() -> str:
 
 
 class Collector:
-    """Acumula lecturas hasta tener algo completo que importar."""
+    """Collects reads until there is something complete to import."""
 
     def __init__(self, progress: Callable[[str], None] | None = None) -> None:
         self.texts: list[str] = []
@@ -99,7 +99,7 @@ class Collector:
 
 
 async def _zbarcam(device: str | None, col: Collector) -> None:
-    # Salida normal («QR-Code:<datos>\n»): --raw no garantiza un salto de línea por lectura.
+    # Normal output ("QR-Code:<data>\n"): --raw does not guarantee one newline per read.
     cmd = ["zbarcam", "-q", "--nodbus", "-Sdisable", "-Sqrcode.enable"]
     if device:
         cmd.append(device)
@@ -112,7 +112,7 @@ async def _zbarcam(device: str | None, col: Collector) -> None:
             text = line.decode(errors="replace").strip()
             prefix, sep, data = text.partition(":")
             if sep and prefix.replace("-", "").isalnum() and not prefix.lower().startswith("otpauth"):
-                text = data  # quitar el prefijo de simbología («QR-Code:»)
+                text = data  # strip the symbology prefix ("QR-Code:")
             if col.feed(text):
                 break
     finally:
@@ -124,7 +124,7 @@ async def _zbarcam(device: str | None, col: Collector) -> None:
                 proc.kill()
         try:
             err = (await asyncio.wait_for(proc.stderr.read(), 2)).decode(errors="replace").strip()
-        except asyncio.TimeoutError:  # algún hijo mantiene stderr abierto
+        except asyncio.TimeoutError:  # some child keeps stderr open
             err = ""
     if proc.returncode not in (0, None, -15) and not col.texts:
         raise CameraError(
@@ -166,7 +166,7 @@ def _opencv_blocking(device: str | None, col: Collector, deadline: float) -> Non
 async def scan(
     device: str | None = None, progress: Callable[[str], None] | None = None, timeout: float = SCAN_TIMEOUT
 ) -> list[str]:
-    """Devuelve los textos otpauth leídos (vacío si el usuario cerró sin leer nada)."""
+    """Returns the otpauth texts read (empty if the user closed without reading anything)."""
     provs = providers()
     if not provs:
         raise CameraError(_("no QR reader for the camera: {hint}").format(hint=install_hint()))
@@ -182,10 +182,10 @@ async def scan(
             import time
 
             loop = asyncio.get_running_loop()
-            # El progreso llega desde el hilo de OpenCV: reencaminarlo al bucle.
+            # Progress comes from the OpenCV thread: route it back to the loop.
             if progress:
                 col.progress = lambda msg: loop.call_soon_threadsafe(progress, msg)
-            # El plazo se comprueba dentro del hilo: cancelar el future no liberaría la cámara.
+            # The deadline is checked inside the thread: cancelling the future would not release the camera.
             await loop.run_in_executor(None, _opencv_blocking, device, col, time.monotonic() + timeout)
     except asyncio.TimeoutError:
         if not col.texts:

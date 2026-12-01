@@ -1,12 +1,12 @@
-"""Registro del runner en el escritorio del usuario (sin root).
+"""Registration of the runner in the user's desktop (no root).
 
-Ficheros que se crean:
+Files created:
 
-- ``$XDG_DATA_HOME/krunner/dbusplugins/otprunner.desktop``: metadatos del runner
-  (Plasma 5.27 y 6 leen este directorio).
-- ``$XDG_DATA_HOME/dbus-1/services/<bus>.service``: activación por DBus.
-- ``$XDG_CONFIG_HOME/systemd/user/otprunner.service``: si hay systemd de usuario;
-  la activación DBus delega en él (logs en journalctl, reinicio en fallos).
+- ``$XDG_DATA_HOME/krunner/dbusplugins/otprunner.desktop``: runner metadata
+  (Plasma 5.27 and 6 read this directory).
+- ``$XDG_DATA_HOME/dbus-1/services/<bus>.service``: DBus activation.
+- ``$XDG_CONFIG_HOME/systemd/user/otprunner.service``: if there is a systemd user instance;
+  DBus activation hands over to it (logs in journalctl, restart on failure).
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from .i18n import N_, _
 from .runner import BUS_NAME, OBJECT_PATH
 
 UNIT = "otprunner.service"
-# Sin traducir aquí: el .desktop lleva Comment[xx] para cada catálogo disponible.
+# Not translated here: the .desktop file gets a Comment[xx] for each available catalog.
 COMMENT = N_("TOTP codes from the system keystore")
 
 
@@ -38,7 +38,7 @@ def _config_home() -> Path:
 
 
 ICON = "otprunner"
-# (fichero del paquete, directorio del tema hicolor): versión simplificada en 16/22 px
+# (package file, hicolor theme directory): simplified version at 16/22 px
 ICON_FILES = (
     ("otprunner.svg", "scalable/apps"),
     ("otprunner-small.svg", "16x16/apps"),
@@ -66,7 +66,7 @@ def install_icons() -> list[Path]:
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes((files("otprunner") / "data" / src).read_bytes())
         out.append(dest)
-    # Si el usuario tiene caché de iconos en hicolor, que se regenere.
+    # If the user has an icon cache in hicolor, regenerate it.
     if (icons / "icon-theme.cache").exists():
         _run(["gtk-update-icon-cache", "-f", "-t", str(icons)])
     else:
@@ -89,7 +89,7 @@ def has_systemd_user() -> bool:
 
 
 def match_regex(keywords: list[str]) -> str | None:
-    """Regex que KRunner aplica antes de llamarnos (evita una llamada DBus por tecla)."""
+    """Regex that KRunner applies before calling us (avoids a DBus call per keystroke)."""
     if not keywords or not all(re.fullmatch(r"[\w-]+", k) for k in keywords):
         return None
     return "(?i)^(" + "|".join(keywords) + ")( .*)?$"
@@ -147,7 +147,7 @@ def _run(cmd: list[str]) -> None:
 
 
 def restart_krunner() -> None:
-    # KRunner se relanza solo por activación DBus la próxima vez que se abre.
+    # KRunner relaunches it by itself through DBus activation the next time it opens.
     for q in ("kquitapp6", "kquitapp5"):
         if shutil.which(q):
             _run([q, "krunner"])
@@ -171,7 +171,7 @@ def install(verbose: bool = True) -> int:
             print(_("written: {path}").format(path=icon))
     if systemd:
         _run(["systemctl", "--user", "daemon-reload"])
-        # Si había una instancia corriendo, que coja el código/config nuevos.
+        # If an instance was running, make it pick up the new code/config.
         _run(["systemctl", "--user", "try-restart", UNIT])
     restart_krunner()
     if verbose:

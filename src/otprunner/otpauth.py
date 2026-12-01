@@ -1,4 +1,4 @@
-"""Modelo de cuenta OTP y formato ``otpauth://`` (Key URI Format de Google Authenticator)."""
+"""OTP account model and the ``otpauth://`` format (Google Authenticator Key URI Format)."""
 
 from __future__ import annotations
 
@@ -17,11 +17,11 @@ ALGORITHMS = {"SHA1": hashlib.sha1, "SHA256": hashlib.sha256, "SHA512": hashlib.
 
 
 class OtpError(ValueError):
-    """URI o parámetros OTP no válidos."""
+    """Invalid OTP URI or parameters."""
 
 
 def clean_text(s: str) -> str:
-    """Quita caracteres de control y espacios sobrantes (hay exportadores que dejan «\\n»)."""
+    """Strip control characters and extra spaces (some exporters leave "\\n")."""
     return " ".join("".join(c for c in s if c.isprintable() or c == " ").split())
 
 
@@ -47,8 +47,8 @@ class Account:
     digits: int = 6
     period: int = 30
     counter: int = 0
-    # URI original tal como llegó (vacía si la cuenta viene de otpauth-migration). Es lo que
-    # se guarda: nunca se reescribe salvo el contador HOTP.
+    # Original URI as it came in (empty if the account comes from otpauth-migration). This is
+    # what gets stored: it is never rewritten except for the HOTP counter.
     uri: str = field(default="", compare=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -63,19 +63,19 @@ class Account:
         if self.period <= 0:
             raise OtpError(_("invalid period: {period}").format(period=self.period))
 
-    # --- identidad -------------------------------------------------------
+    # --- identity --------------------------------------------------------
     @property
     def label(self) -> str:
-        """Nombre identificador por defecto.
+        """Default identifying name.
 
-        ``name`` es la etiqueta de la URI tal cual (nunca se parte por «:»). Si hay
-        ``issuer`` y la etiqueta no empieza ya por «issuer:», se antepone como prefijo.
+        ``name`` is the URI label as is (never split on ":"). If there is an
+        ``issuer`` and the label does not already start with "issuer:", it is prepended.
         """
         if self.issuer and self.name and not self.name.startswith(self.issuer + ":"):
             return f"{self.issuer}:{self.name}"
         return self.name or self.issuer
 
-    # --- códigos ----------------------------------------------------------
+    # --- codes ------------------------------------------------------------
     def code(self, at: float | None = None) -> str:
         if self.type == "hotp":
             return hotp(self.secret, self.counter, self.digits, self.algorithm)
@@ -83,13 +83,13 @@ class Account:
         return hotp(self.secret, int(t // self.period), self.digits, self.algorithm)
 
     def remaining(self, at: float | None = None) -> int:
-        """Segundos de validez que le quedan al código TOTP actual."""
+        """Seconds of validity left on the current TOTP code."""
         t = time.time() if at is None else at
         return self.period - int(t % self.period)
 
     # --- URI ---------------------------------------------------------------
     def to_uri(self) -> str:
-        """La URI original si la hay; si no, una generada a partir de los campos."""
+        """The original URI if there is one; otherwise one built from the fields."""
         if self.uri:
             return self.uri
         params = {"secret": b32encode(self.secret)}
@@ -114,7 +114,7 @@ class Account:
         q = {k.lower(): v[-1] for k, v in parse_qs(parts.query, keep_blank_values=True).items()}
         if "secret" not in q:
             raise OtpError(_("missing secret parameter"))
-        # Etiqueta e issuer tal cual llegan; solo se quitan caracteres de control.
+        # Label and issuer as they come in; only control characters are removed.
         name = clean_text(unquote(parts.path.lstrip("/")))
         issuer = clean_text(q.get("issuer", ""))
         try:
@@ -135,7 +135,7 @@ class Account:
             raise OtpError(_("invalid numeric parameter: {error}").format(error=e)) from None
 
     def with_counter(self, counter: int) -> Account:
-        """Misma cuenta con otro contador HOTP; en la URI original solo cambia ``counter``."""
+        """Same account with another HOTP counter; in the original URI only ``counter`` changes."""
         uri = self.uri
         if uri:
             uri, n = re.subn(r"([?&]counter=)[^&#]*", lambda m: f"{m.group(1)}{counter}", uri, count=1, flags=re.I)

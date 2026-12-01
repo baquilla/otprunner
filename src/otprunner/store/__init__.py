@@ -1,4 +1,4 @@
-"""Almacenes de secretos. Cada cuenta se guarda bajo un nombre único elegido por el usuario."""
+"""Secret stores. Each account is stored under a unique name chosen by the user."""
 
 from __future__ import annotations
 
@@ -9,14 +9,14 @@ from .memory import MemoryStore
 
 __all__ = ["BACKENDS", "Account", "MemoryStore", "Store", "StoreError", "StoreUnavailable", "open_store"]
 
-# KWallet nativo primero: guarda todo en una carpeta propia del monedero. Su puente
-# Secret Service mezcla los items en la carpeta «Secret Service» y trata «/» de la
-# etiqueta como separador de carpetas.
+# Native KWallet first: it keeps everything in its own wallet folder. Its Secret Service
+# bridge mixes the items into the "Secret Service" folder and treats "/" in the label
+# as a folder separator.
 BACKENDS = ("kwallet", "secretservice")
 
 
 async def open_store(backend: str = "auto", app: str = "otprunner", bus=None) -> Store:
-    """Abre el primer backend disponible (o el indicado)."""
+    """Open the first available backend (or the given one)."""
     from . import kwallet, secretservice
 
     impl = {"secretservice": secretservice.SecretServiceStore, "kwallet": kwallet.KWalletStore}

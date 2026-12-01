@@ -1,6 +1,6 @@
-"""Códec ``otpauth-migration://`` (exportación de Google Authenticator).
+"""Codec for ``otpauth-migration://`` (Google Authenticator export).
 
-La URI lleva en ``data`` un protobuf ``MigrationPayload`` en base64::
+The URI carries a base64 ``MigrationPayload`` protobuf in ``data``::
 
     MigrationPayload { repeated OtpParameters otp_parameters = 1; int32 version = 2;
                        int32 batch_size = 3; int32 batch_index = 4; int32 batch_id = 5; }
@@ -8,8 +8,8 @@ La URI lleva en ``data`` un protobuf ``MigrationPayload`` en base64::
                        Algorithm algorithm = 4; DigitCount digits = 5; OtpType type = 6;
                        int64 counter = 7; }
 
-Implementado a mano (solo varint y length-delimited) para no depender de ``protobuf``.
-El formato no admite periodo distinto de 30 s ni dígitos distintos de 6/8.
+Hand-written (varint and length-delimited only) to avoid depending on ``protobuf``.
+The format supports no period other than 30 s and no digits other than 6/8.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from .i18n import _
 from .otpauth import Account, OtpError, clean_text
 
 SCHEME = "otpauth-migration"
-# Google Authenticator no lee bien QR más densos.
+# Google Authenticator does not read denser QR codes well.
 DEFAULT_BATCH = 10
 
 _ALG = {0: "SHA1", 1: "SHA1", 2: "SHA256", 3: "SHA512", 4: "MD5"}
@@ -41,7 +41,7 @@ class Batch:
     batch_id: int = 0
 
 
-# --- protobuf mínimo ----------------------------------------------------------
+# --- minimal protobuf ---------------------------------------------------------
 def _varint(b: bytes, i: int) -> tuple[int, int]:
     r = s = 0
     while True:
@@ -77,7 +77,7 @@ def _fields(b: bytes):
 
 
 def _enc_varint(n: int) -> bytes:
-    n &= (1 << 64) - 1  # int64 negativos como en protobuf
+    n &= (1 << 64) - 1  # negative int64 as in protobuf
     out = bytearray()
     while True:
         byte = n & 0x7F
@@ -109,7 +109,7 @@ def decode(uri: str) -> Batch:
     data = parse_qs(parts.query).get("data")
     if not data:
         raise OtpError(_("missing data parameter"))
-    # parse_qs convierte '+' sin escapar en espacio
+    # parse_qs turns an unescaped '+' into a space
     raw = data[0].replace(" ", "+")
     try:
         payload = base64.b64decode(raw + "=" * (-len(raw) % 4), altchars=b"+/", validate=False)
@@ -160,15 +160,15 @@ def _encode_params(a: Account) -> bytes:
 
 
 def encode(accounts: list[Account], batch_size: int = DEFAULT_BATCH) -> list[str]:
-    """Codifica las cuentas en una o varias URIs (lotes de ``batch_size``)."""
+    """Encode the accounts into one or more URIs (batches of ``batch_size``)."""
     if not accounts:
         return []
     chunks = [accounts[i : i + batch_size] for i in range(0, len(accounts), batch_size)]
     uris = []
     for idx, chunk in enumerate(chunks):
         payload = b"".join(_f_bytes(1, _encode_params(a)) for a in chunk)
-        # Como las exportaciones actuales de Google Authenticator: version 2 y sin batch_id
-        # (con version 1 + batch_id, la app lee el QR y vuelve atrás sin importar nada).
+        # Like current Google Authenticator exports: version 2 and no batch_id
+        # (with version 1 + batch_id, the app reads the QR code and goes back without importing anything).
         payload += _f_varint(2, 2) + _f_varint(3, len(chunks)) + _f_varint(4, idx)
         data = base64.b64encode(payload).decode()
         uris.append(f"{SCHEME}://offline?data={quote(data, safe='')}")

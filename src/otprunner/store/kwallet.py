@@ -1,6 +1,6 @@
-"""Backend KWallet nativo (org.kde.kwalletd5/6), para KDE sin Secret Service (KF < 5.97).
+"""Native KWallet backend (org.kde.kwalletd5/6), for KDE without Secret Service (KF < 5.97).
 
-Las cuentas se guardan como «passwords» en la carpeta ``<app>`` del monedero de red.
+Accounts are stored as "passwords" in the ``<app>`` folder of the network wallet.
 """
 
 from __future__ import annotations
@@ -60,7 +60,7 @@ class KWalletStore(Store):
             (ok,) = await self._call("isOpen", "i", [self.handle])
             if ok:
                 return self.handle
-        # Puede mostrar el diálogo de contraseña; dbus-fast espera sin timeout.
+        # May show the password dialog; dbus-fast waits without a timeout.
         (self.handle,) = await self._call("open", "sxs", [self.wallet, 0, self.app])
         if self.handle < 0:
             raise StoreError(_("could not open the wallet (cancelled?)"))

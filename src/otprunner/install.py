@@ -171,6 +171,26 @@ def _krunner_age(proc: Path = Path("/proc")) -> float | None:
     return None
 
 
+_DBUS = ("org.freedesktop.DBus", "/org/freedesktop/DBus")
+_RELOAD_DBUS = (
+    ["busctl", "--user", "call", *_DBUS, "org.freedesktop.DBus", "ReloadConfig"],
+    ["gdbus", "call", "--session", "-d", _DBUS[0], "-o", _DBUS[1], "-m", "org.freedesktop.DBus.ReloadConfig"],
+    ["dbus-send", "--session", "--print-reply", f"--dest={_DBUS[0]}", _DBUS[1], "org.freedesktop.DBus.ReloadConfig"],
+)
+
+
+def reload_dbus() -> None:
+    """Makes the session bus see the added or removed service file.
+
+    dbus-daemon watches its service directories, but dbus-broker (Ubuntu 26.10 and others)
+    does not: without this, KRunner cannot start the service until the next login.
+    """
+    for cmd in _RELOAD_DBUS:
+        if shutil.which(cmd[0]):
+            _run(cmd)
+            return
+
+
 def restart_krunner() -> None:
     """Makes KRunner read the plugins again, by quitting it.
 
@@ -209,6 +229,7 @@ def install(verbose: bool = True) -> int:
         _run(["systemctl", "--user", "daemon-reload"])
         # If an instance was running, make it pick up the new code/config.
         _run(["systemctl", "--user", "try-restart", UNIT])
+    reload_dbus()
     if runner_changed:  # KRunner only needs to restart when its plugin list changes
         restart_krunner()
     if verbose:
@@ -233,6 +254,7 @@ def uninstall(verbose: bool = True) -> int:
                 print(_("removed: {path}").format(path=f))
     if has_systemd_user():
         _run(["systemctl", "--user", "daemon-reload"])
+    reload_dbus()
     if had_runner:
         restart_krunner()
     if verbose:

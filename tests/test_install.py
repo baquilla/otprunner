@@ -46,12 +46,14 @@ def test_install_writes_dbus_files(tmp_path, monkeypatch):
     monkeypatch.setattr(install, "_run", lambda cmd: None)
     restarts = []
     monkeypatch.setattr(install, "restart_krunner", lambda: restarts.append(1))
+    reloads = []
+    monkeypatch.setattr(install, "reload_dbus", lambda: reloads.append(1))
     assert install.install(verbose=False) == 0
     assert install.install(verbose=False) == 0  # same plugin file: KRunner is left alone
     assert len(restarts) == 1
     install.uninstall(verbose=False)
     install.uninstall(verbose=False)  # nothing left to remove: no restart
-    assert len(restarts) == 2
+    assert len(restarts) == 2 and len(reloads) == 4  # the bus always rereads its service files
     assert install.install(verbose=False) == 0
     new = install.paths()["dbus"]
     assert new.name == "io.github.baquilla.otprunner.service"

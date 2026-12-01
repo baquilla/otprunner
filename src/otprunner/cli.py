@@ -74,7 +74,8 @@ async def _cmd(args, cfg) -> int:
             accounts = await store.all()
             names = _match(accounts, args.filter)
             if args.names:
-                print("\n".join(names))
+                for n in names:
+                    print(n)
                 return 0
             now = time.time()
             width = max((len(n) for n in names), default=0)

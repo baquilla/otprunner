@@ -55,6 +55,9 @@ def x11(monkeypatch, tmp_path):
     return log
 
 
+# TODO: these tests reach into Runner internals (_target, _last_match, _enter_action) and
+# duplicate test_runner.make; a public way to await the target window, an injectable clock
+# and a shared runner fixture in conftest.py would make them independent of the internals.
 def make(on_select="copy"):
     s = MemoryStore()
     s.data = {"GitHub:alice": GH.to_uri()}

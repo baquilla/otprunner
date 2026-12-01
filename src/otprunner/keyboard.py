@@ -8,6 +8,9 @@
 Safety rule: the window is chosen when KRunner opens (the topmost normal window under it)
 and the text is only typed if that window has the focus, after activating it if needed.
 Otherwise nothing is typed and the caller copies the code instead.
+
+TODO: if a third method appears (e.g. wlroots virtual keyboard), turn the X11 and portal
+branches of target_window/type_text into backend classes with one interface.
 """
 
 from __future__ import annotations
@@ -72,6 +75,8 @@ def _desktop(prop: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
+# TODO: on X11 the xprop calls run one after another, top to bottom; asyncio.gather over the
+# top few windows would save a few ms (it runs in the background, so it is not urgent).
 async def target_window(bus=None) -> str | None:
     """The window to type into: the topmost normal window on the current desktop that is not
     KRunner nor part of Plasma. Call it while KRunner is open. Returns a window id.
@@ -237,6 +242,8 @@ async def _close(bus, rd: str) -> None:
         await call(bus, portal.DEST, rd, "org.freedesktop.portal.Session", "Close")
 
 
+# TODO: _ensure_focus polls KWin every 50 ms (one script per poll); a single script waiting
+# on workspace.windowActivated would answer as soon as the focus moves.
 async def _focus(bus, target: str, wait: float) -> None:
     try:
         await _ensure_focus(lambda: kwin.active_window(bus), lambda w: kwin.activate(bus, w), target, wait)

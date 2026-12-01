@@ -27,6 +27,8 @@ UNIT = "otprunner.service"
 COMMENT = N_("TOTP codes from the system keystore")
 
 
+# TODO: config.config_path, keyboard.token_path and capture.private_dir also read XDG
+# variables; move them to one small helper if another directory is needed.
 def _data_home() -> Path:
     return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
 

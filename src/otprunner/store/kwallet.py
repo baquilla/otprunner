@@ -12,6 +12,7 @@ from ..i18n import _
 from .base import Store, StoreError, StoreUnavailable
 
 IFACE = "org.kde.KWallet"
+DEFAULT_WALLET = "kdewallet"
 DAEMONS = (("org.kde.kwalletd6", "/modules/kwalletd6"), ("org.kde.kwalletd5", "/modules/kwalletd5"))
 
 
@@ -33,7 +34,7 @@ class KWalletStore(Store):
             for dest, path in DAEMONS:
                 if await name_available(bus, dest):
                     self = cls(bus, app, owns, dest, path)
-                    (self.wallet,) = await self._call("networkWallet")
+                    self.wallet = await self._wallet_name()
                     return self
             raise StoreUnavailable(_("kwalletd is not on the session bus"))
         except DBusCallError as e:
@@ -44,6 +45,19 @@ class KWalletStore(Store):
             if owns:
                 bus.disconnect()
             raise
+
+    async def _wallet_name(self) -> str:
+        """The network wallet's name. With no wallet yet, kwalletd6 6.29 fails to answer it
+        ("Failed to query default collection"): then use the local one, or KWallet's default,
+        so that opening it shows the setup wizard."""
+        for member in ("networkWallet", "localWallet"):
+            try:
+                (name,) = await self._call(member)
+                if name:
+                    return name
+            except DBusCallError:
+                continue
+        return DEFAULT_WALLET
 
     async def _call(self, member: str, sig: str = "", body=None):
         return await call(self.bus, self.dest, self.path, IFACE, member, sig, body)

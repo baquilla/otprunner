@@ -69,3 +69,26 @@ async def test_first_run_wizard_then_works():
     s = store(first_run=True)
     await s.put("GitHub:alice", GH)  # the open that showed the wizard failed; it is retried
     assert await s.names() == ["GitHub:alice"] and s._call.opens == 2
+
+
+async def test_wallet_name_without_any_wallet(monkeypatch):
+    """kwalletd6 6.29 with no wallet: networkWallet fails, localWallet answers."""
+    from otprunner.dbusutil import DBusCallError
+
+    s = store()
+
+    async def fake(member, sig="", body=None):
+        if member == "networkWallet":
+            raise DBusCallError("org.freedesktop.DBus.Error.Failed", "Failed to query default collection")
+        if member == "localWallet":
+            return ["kdewallet"]
+        raise AssertionError(member)
+
+    s._call = fake
+    assert await s._wallet_name() == "kdewallet"
+
+    async def nothing(member, sig="", body=None):
+        raise DBusCallError("org.freedesktop.DBus.Error.Failed", "no")
+
+    s._call = nothing
+    assert await s._wallet_name() == "kdewallet"  # KWallet's default name

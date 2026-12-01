@@ -16,6 +16,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from . import APP_NAME, __version__, clipboard, config, i18n
@@ -146,8 +147,42 @@ def _run(cmd: list[str]) -> None:
         subprocess.run(cmd, capture_output=True)
 
 
+KRUNNER_SETTLE = 5.0  # seconds a just-started KRunner gets before being asked to quit
+
+
+def _krunner_age(proc: Path = Path("/proc")) -> float | None:
+    """Seconds since this user's KRunner started, or None if it is not running."""
+    try:
+        uptime = float((proc / "uptime").read_text().split()[0])
+        ticks = os.sysconf("SC_CLK_TCK")
+        pids = [d for d in proc.iterdir() if d.name.isdigit()]
+    except (OSError, ValueError):
+        return None
+    for d in pids:
+        try:
+            if (d / "comm").read_text().strip() != "krunner" or d.stat().st_uid != os.getuid():
+                continue
+            # Field 22 of stat is the start time in clock ticks after boot; the command name
+            # (field 2) may contain spaces, so count from the closing parenthesis.
+            fields = (d / "stat").read_text().rsplit(")", 1)[1].split()
+            return uptime - int(fields[19]) / ticks
+        except (OSError, ValueError, IndexError):
+            continue
+    return None
+
+
 def restart_krunner() -> None:
-    # KRunner relaunches it by itself through DBus activation the next time it opens.
+    """Makes KRunner read the plugins again, by quitting it.
+
+    It does not watch the plugin directory, and is relaunched through DBus activation the next
+    time it opens. Plasma 6 KRunner may crash when asked to quit while it is still starting,
+    so a just-started one gets a few seconds first, and one that is not running is left alone.
+    """
+    age = _krunner_age()
+    if age is None:
+        return
+    if age < KRUNNER_SETTLE:
+        time.sleep(KRUNNER_SETTLE - age)
     for q in ("kquitapp6", "kquitapp5"):
         if shutil.which(q):
             _run([q, "krunner"])
@@ -161,6 +196,7 @@ def install(verbose: bool = True) -> int:
     files = {"runner": runner_desktop(cfg), "dbus": dbus_service(systemd)}
     if systemd:
         files["systemd"] = systemd_unit()
+    runner_changed = not p["runner"].exists() or p["runner"].read_text() != files["runner"]
     for key, content in files.items():
         p[key].parent.mkdir(parents=True, exist_ok=True)
         p[key].write_text(content)
@@ -173,7 +209,8 @@ def install(verbose: bool = True) -> int:
         _run(["systemctl", "--user", "daemon-reload"])
         # If an instance was running, make it pick up the new code/config.
         _run(["systemctl", "--user", "try-restart", UNIT])
-    restart_krunner()
+    if runner_changed:  # KRunner only needs to restart when its plugin list changes
+        restart_krunner()
     if verbose:
         kws = " / ".join(cfg.keywords)
         print("\n" + _("Done. Open KRunner and type “{keywords}”.").format(keywords=kws))
@@ -188,6 +225,7 @@ def install(verbose: bool = True) -> int:
 def uninstall(verbose: bool = True) -> int:
     if has_systemd_user():
         _run(["systemctl", "--user", "stop", UNIT])
+    had_runner = paths()["runner"].exists()
     for f in paths().values():
         if f.exists():
             f.unlink()
@@ -195,7 +233,8 @@ def uninstall(verbose: bool = True) -> int:
                 print(_("removed: {path}").format(path=f))
     if has_systemd_user():
         _run(["systemctl", "--user", "daemon-reload"])
-    restart_krunner()
+    if had_runner:
+        restart_krunner()
     if verbose:
         print(_("Uninstalled. The secrets are still in the keystore."))
     return 0

@@ -16,16 +16,16 @@
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/baquilla/otprunner/main/docs/img/krunner-filter.png" width="463" alt="KRunner showing the GitHub and GitLab accounts, with the selected one's code">
+  <img src="https://raw.githubusercontent.com/baquilla/otprunner/main/docs/img/krunner-filter.png" width="463" alt="KRunner with the GitHub account selected: its code and a Copy button whose tooltip says Shift+Return">
 </p>
 
-Press <kbd>Alt</kbd>+<kbd>Space</kbd>, type `otp git`, press <kbd>Enter</kbd>: the code is in
-your clipboard. No phone to unlock, no app window to open, and only the line you select
-shows its code.
+Press <kbd>Alt</kbd>+<kbd>Space</kbd>, type `otp git`, press <kbd>Enter</kbd>: the code is typed
+into the window you were in. <kbd>Shift</kbd>+<kbd>Enter</kbd> copies it instead. No phone to
+unlock, no app window to open, and only the line you select shows its code.
 
 ## Why OTPRunner
 
-- **Fast.** Codes live where you already search. Type a few letters and copy.
+- **Fast.** Codes live where you already search. Type a few letters, press Enter, done.
 - **Safe storage.** Secrets go to the keystore your desktop already has: KWallet on KDE, or
   the Secret Service (GNOME Keyring, KeePassXC). Never in plain files.
 - **No terminal needed.** Add an account straight from KRunner by selecting the QR code on
@@ -42,7 +42,7 @@ shows its code.
 | <img src="https://raw.githubusercontent.com/baquilla/otprunner/main/docs/img/krunner-add.png" width="400" alt="otp add offers clipboard, screen and camera"> | **`otp add`** reads a QR code from the screen, the clipboard or the camera. |
 | <img src="https://raw.githubusercontent.com/baquilla/otprunner/main/docs/img/krunner-prefix.png" width="400" alt="otp re shows a matching account, then rename and remove"> | **`otp re`** shows the matching accounts, then the commands that start with what you typed. |
 | <img src="https://raw.githubusercontent.com/baquilla/otprunner/main/docs/img/krunner-more.png" width="400" alt="otp a with a '+9 more' line"> | Long lists are trimmed so the commands stay visible. Keep typing to narrow down. |
-| <img src="https://raw.githubusercontent.com/baquilla/otprunner/main/docs/img/notification.png" width="260" alt="Notification: code for GitHub:alice copied"> | <kbd>Enter</kbd> copies the current code. |
+| <img src="https://raw.githubusercontent.com/baquilla/otprunner/main/docs/img/notification.png" width="260" alt="Notification: code for GitHub:alice copied"> | <kbd>Enter</kbd> types the current code where you were; <kbd>Shift</kbd>+<kbd>Enter</kbd> copies it. Typing needs X11 for now; elsewhere <kbd>Enter</kbd> copies. |
 | <img src="https://raw.githubusercontent.com/baquilla/otprunner/main/docs/img/export-confirm.png" width="400" alt="Export confirmation dialog"> | **`otp export`** shows QR codes to scan with your phone, after a warning. |
 | <img src="https://raw.githubusercontent.com/baquilla/otprunner/main/docs/img/export-qr.png" width="400" alt="Two Google Authenticator transfer QR codes side by side"> | All the codes in one window, sized to fit your screen. |
 
@@ -82,6 +82,10 @@ Ideas and planned work; discussion and help welcome in the
   nothing: its *Install* button opens a terminal with the pipx instructions
   ([packaging/kde-store](https://github.com/baquilla/otprunner/tree/main/packaging/kde-store)).
 - [ ] **KDE Store** for Plasma 6, once it is tested there.
+- [ ] **Type the code** into the previous window instead of copying it, from KRunner.
+  <kbd>Enter</kbd> types when it can, and a button copies (`on_select` changes it).
+  - [x] X11, with `xdotool`.
+  - [ ] Plasma 6 on Wayland, through the Remote Desktop portal (asks for permission once).
 - [ ] **YubiKey as an additional store.** Keep the keystore as the default, and use any
   YubiKey that is plugged in alongside it:
   - when adding an account, choose where it goes: keystore (default) or a YubiKey;

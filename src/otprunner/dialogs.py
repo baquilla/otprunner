@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import asyncio
 import re
 import shutil
 import subprocess
 from pathlib import Path
 
+from . import proc
 from .i18n import _
 
 
@@ -24,9 +24,8 @@ def tool() -> str | None:
 
 
 async def _run(cmd: list[str]) -> tuple[int, str]:
-    proc = await asyncio.create_subprocess_exec(*cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
-    out, _err = await proc.communicate()
-    return proc.returncode, out.decode(errors="replace").rstrip("\n")
+    r = await proc.run(cmd)  # no timeout: dialogs wait for the user
+    return r.rc, r.out.decode(errors="replace").rstrip("\n")
 
 
 _MONITOR_RE = re.compile(r"(\d+)/\d+x(\d+)/\d+\+(-?\d+)\+(-?\d+)")

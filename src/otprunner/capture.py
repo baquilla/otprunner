@@ -19,7 +19,7 @@ from urllib.parse import unquote, urlsplit
 
 from dbus_fast import Variant
 
-from . import portal
+from . import portal, proc
 from .dbusutil import DBusCallError, call, name_available
 from .i18n import _
 
@@ -65,15 +65,13 @@ def decode_qr(path: Path) -> list[str]:
 
 # --- captura ------------------------------------------------------------------
 async def _run(cmd: list[str], timeout: float = CAPTURE_TIMEOUT) -> int:
-    proc = await asyncio.create_subprocess_exec(*cmd, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
     try:
-        _out, err = await asyncio.wait_for(proc.communicate(), timeout)
-    except asyncio.TimeoutError:
-        proc.kill()
+        r = await proc.run(cmd, timeout)
+    except proc.ProcTimeout:
         raise CaptureError(_("{tool}: timed out").format(tool=cmd[0])) from None
-    if proc.returncode:
-        log.debug("%s rc=%s: %s", cmd[0], proc.returncode, err.decode(errors="replace").strip())
-    return proc.returncode
+    if r.rc:
+        log.debug("%s rc=%s: %s", cmd[0], r.rc, r.error)
+    return r.rc
 
 
 def _x11() -> bool:
@@ -170,13 +168,10 @@ async def _read_cmd(cmd: list[str]) -> bytes | None:
     if not shutil.which(cmd[0]):
         return None
     try:
-        proc = await asyncio.create_subprocess_exec(
-            *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL
-        )
-        data, _err = await asyncio.wait_for(proc.communicate(), 5)
-        return data if proc.returncode == 0 and data else None
-    except (OSError, asyncio.TimeoutError):
+        r = await proc.run(cmd, 5)
+    except (OSError, proc.ProcTimeout):
         return None
+    return r.out if r.rc == 0 and r.out else None
 
 
 async def clipboard_text(bus) -> str:

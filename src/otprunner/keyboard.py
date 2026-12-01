@@ -23,7 +23,7 @@ from pathlib import Path
 
 from dbus_fast import Variant
 
-from . import kwin, portal, session
+from . import kwin, portal, proc, session
 from .dbusutil import DBusCallError, call
 from .i18n import _
 
@@ -58,21 +58,13 @@ def install_hint() -> str:
 
 
 async def _run(cmd: str, *args: str, timeout: float = 3) -> str:
-    proc = await asyncio.create_subprocess_exec(
-        cmd, *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
-    )
     try:
-        out, err = await asyncio.wait_for(proc.communicate(), timeout)
-    except asyncio.TimeoutError:
-        proc.kill()
+        r = await proc.run([cmd, *args], timeout)
+    except proc.ProcTimeout:
         raise KeyboardError(_("{command} did not answer").format(command=cmd)) from None
-    except asyncio.CancelledError:
-        proc.kill()  # do not leave the child behind (and the loop waiting for it)
-        await proc.wait()
-        raise
-    if proc.returncode != 0:
-        raise KeyboardError(err.decode(errors="replace").strip() or f"{cmd}: exit {proc.returncode}")
-    return out.decode(errors="replace").strip()
+    if r.rc != 0:
+        raise KeyboardError(r.error or f"{cmd}: exit {r.rc}")
+    return r.text
 
 
 def _desktop(prop: str) -> int | None:

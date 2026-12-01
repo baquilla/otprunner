@@ -70,9 +70,15 @@ class KWalletStore(Store):
         return self.handle
 
     async def _load(self) -> dict[str, str]:
+        # One readPassword per entry: kwalletd6 (KF 6.24) returns nothing from readPasswordList.
         h = await self._open()
-        (entries,) = await self._call("readPasswordList", "isss", [h, self.folder, "*", self.app])
-        return {k: v.value for k, v in entries.items()}
+        (names,) = await self._call("entryList", "iss", [h, self.folder, self.app])
+        out = {}
+        for name in names:
+            (uri,) = await self._call("readPassword", "isss", [h, self.folder, name, self.app])
+            if uri:
+                out[name] = uri
+        return out
 
     async def _write(self, name: str, uri: str) -> None:
         h = await self._open()

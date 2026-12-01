@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- KWallet 6: accounts were saved but not read back (`list` empty, no results in KRunner),
+  because kwalletd6 returns nothing from `readPasswordList`. Entries are now read one by one.
+
 ## 0.2.1 (2026-11-25)
 
 - Python 3.10: keep zxing-cpp below 3.2, which has no wheels for it and fails to build.

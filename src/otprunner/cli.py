@@ -10,6 +10,7 @@ import time
 from . import APP_NAME, __version__, config, exporting, i18n, importer, migration
 from .camera import CameraError
 from .capture import CaptureError
+from .clipboard import ClipboardError
 from .i18n import _
 from .otpauth import OtpError
 from .store import StoreError, open_store
@@ -268,7 +269,7 @@ def main(argv: list[str] | None = None) -> int:
         )
     try:
         return asyncio.run(_cmd(args, cfg))
-    except (StoreError, OtpError, CaptureError, CameraError, OSError) as e:
+    except (StoreError, OtpError, CaptureError, CameraError, ClipboardError, OSError) as e:
         print(_("error: {message}").format(message=e), file=sys.stderr)
         return 1
     except KeyboardInterrupt:

@@ -77,10 +77,11 @@ async def _cmd(args, cfg) -> int:
                 return 0
             now = time.time()
             width = max((len(n) for n in names), default=0)
+            digits = max((accounts[n].digits for n in names), default=6)
             for n in names:
                 a = accounts[n]
                 extra = f"{a.remaining(now):>3}s" if a.type == "totp" else "hotp"
-                print(f"{n:<{width}}  {a.code(now)}  {extra}")
+                print(f"{n:<{width}}  {a.code(now):<{digits}}  {extra}")
             return 0
 
         if args.cmd == "code":

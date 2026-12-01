@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OTPRunner VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 13:48+0000\n"
+"POT-Creation-Date: 2026-12-01 14:06+0000\n"
 "PO-Revision-Date: 2026-11-23 00:17+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -92,9 +92,6 @@ msgstr "Cancelar"
 msgid "Clipboard"
 msgstr "Portapapeles"
 
-msgid "Clipboard reading"
-msgstr "Lectura del portapapeles"
-
 #, python-brace-format
 msgid "Code for {name} copied"
 msgstr "Código de {name} copiado"
@@ -131,6 +128,9 @@ msgstr "Enter copia el código"
 msgid "Enter types the code"
 msgstr "Enter escribe el código"
 
+msgid "Everything is in order."
+msgstr "Todo en orden."
+
 msgid "Export accounts as QR codes"
 msgstr "Exportar cuentas como códigos QR"
 
@@ -157,8 +157,8 @@ msgstr "HOTP: Enter genera y escribe el siguiente código"
 msgid "Installation"
 msgstr "Instalación"
 
-msgid "KDE Plasma only"
-msgstr "solo en KDE Plasma"
+msgid "KRunner is not running (KDE Plasma only)"
+msgstr "KRunner no está en marcha (solo KDE Plasma)"
 
 #, python-brace-format
 msgid "KWallet writePassword returned {rc}"
@@ -302,6 +302,10 @@ msgstr ""
 "La URI con el secreto sigue en el historial de Klipper: bórrala desde su "
 "menú."
 
+#, python-brace-format
+msgid "To review: {sections}"
+msgstr "Por revisar: {sections}"
+
 msgid "Type the code"
 msgstr "Escribir el código"
 
@@ -311,8 +315,8 @@ msgid_plural "Type to search your {n} accounts"
 msgstr[0] "Escribe para buscar en tu {n} cuenta"
 msgstr[1] "Escribe para buscar entre tus {n} cuentas"
 
-msgid "Typing codes (Type action)"
-msgstr "Escritura de códigos (acción Escribir)"
+msgid "Typing codes"
+msgstr "Escritura de códigos"
 
 msgid "URI or QR image from the clipboard"
 msgstr "URI o imagen QR del portapapeles"
@@ -363,6 +367,15 @@ msgstr ""
 #, python-brace-format
 msgid "copied to the clipboard ({provider})"
 msgstr "copiado al portapapeles ({provider})"
+
+msgid "copies and reads everything"
+msgstr "copia y lee todo"
+
+msgid "copies; reads text"
+msgstr "copia; lee texto"
+
+msgid "copies; reads text it keeps"
+msgstr "copia; lee el texto que guarda"
 
 msgid "could not give the focus back to the previous window"
 msgstr "no se pudo devolver el foco a la ventana anterior"
@@ -423,16 +436,6 @@ msgstr "en uso"
 msgid "install kdialog or zenity"
 msgstr "instala kdialog o zenity"
 
-msgid "install wl-clipboard (Wayland) or xclip (X11)"
-msgstr "instala wl-clipboard (Wayland) o xclip (X11)"
-
-msgid ""
-"install wl-clipboard (Wayland) or xclip (X11): Klipper alone cannot give "
-"QR images nor text from password managers"
-msgstr ""
-"instala wl-clipboard (Wayland) o xclip (X11): Klipper solo no da las "
-"imágenes QR ni el texto de los gestores de contraseñas"
-
 msgid ""
 "install wl-clipboard to read the clipboard (QR images, text from password"
 " managers)"
@@ -459,6 +462,10 @@ msgstr ""
 
 msgid "install zbar (zbarcam)"
 msgstr "instala zbar (zbarcam)"
+
+#, python-brace-format
+msgid "install {package} to read QR images and text from password managers"
+msgstr "instala {package} para leer imágenes QR y texto de gestores de contraseñas"
 
 #, python-brace-format
 msgid "invalid base32 secret: {error}"
@@ -561,6 +568,21 @@ msgstr "no es una URI otpauth-migration://"
 
 msgid "not an otpauth:// URI"
 msgstr "no es una URI otpauth://"
+
+msgid "not run from a desktop session: showing every option"
+msgstr ""
+"no se ejecuta desde una sesión de escritorio: se muestran todas las "
+"opciones"
+
+msgid "not supported yet: Enter copies the code"
+msgstr "aún no se puede: Enter copia el código"
+
+msgid ""
+"nothing can copy to the clipboard: install wl-clipboard (Wayland) or "
+"xclip (X11)"
+msgstr ""
+"nada puede copiar al portapapeles: instala wl-clipboard (Wayland) o xclip"
+" (X11)"
 
 msgid "operation cancelled by the user"
 msgstr "operación cancelada por el usuario"
@@ -690,6 +712,9 @@ msgstr "vale hasta las {time}  ·  después: {code}"
 msgid "without notifications, errors only go to the journal"
 msgstr "sin notificaciones, los errores solo irán al journal"
 
+msgid "wl-clipboard (Wayland) or xclip (X11)"
+msgstr "wl-clipboard (Wayland) o xclip (X11)"
+
 #, python-brace-format
 msgid "written: {path}"
 msgstr "escrito: {path}"
@@ -817,3 +842,4 @@ msgstr "«{filter}» es ambiguo: {matches}"
 #, python-brace-format
 msgid "“{wanted}” already existed: saved as “{final}”"
 msgstr "«{wanted}» ya existía: guardada como «{final}»"
+

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `doctor`: each section starts with 🟢 (works), 🟠 (works, can be improved) or 🔴 (must be
+  fixed), and a summary lists what to review. It only shows the options that apply to the
+  session (X11 or Wayland, KDE or not), and the clipboard is a single section.
 - KRunner: *Type the code* action, which types the code into the previous window instead of
   copying it (X11, with `xdotool` and `xprop`). When typing is available it is what Enter does,
   and the button copies; `on_select = "copy"` swaps them.

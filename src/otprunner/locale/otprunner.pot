@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OTPRunner VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 13:48+0000\n"
+"POT-Creation-Date: 2026-12-01 14:06+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -91,9 +91,6 @@ msgstr ""
 msgid "Clipboard"
 msgstr ""
 
-msgid "Clipboard reading"
-msgstr ""
-
 #, python-brace-format
 msgid "Code for {name} copied"
 msgstr ""
@@ -130,6 +127,9 @@ msgstr ""
 msgid "Enter types the code"
 msgstr ""
 
+msgid "Everything is in order."
+msgstr ""
+
 msgid "Export accounts as QR codes"
 msgstr ""
 
@@ -156,7 +156,7 @@ msgstr ""
 msgid "Installation"
 msgstr ""
 
-msgid "KDE Plasma only"
+msgid "KRunner is not running (KDE Plasma only)"
 msgstr ""
 
 #, python-brace-format
@@ -296,6 +296,10 @@ msgid ""
 "its menu."
 msgstr ""
 
+#, python-brace-format
+msgid "To review: {sections}"
+msgstr ""
+
 msgid "Type the code"
 msgstr ""
 
@@ -305,7 +309,7 @@ msgid_plural "Type to search your {n} accounts"
 msgstr[0] ""
 msgstr[1] ""
 
-msgid "Typing codes (Type action)"
+msgid "Typing codes"
 msgstr ""
 
 msgid "URI or QR image from the clipboard"
@@ -354,6 +358,15 @@ msgstr ""
 
 #, python-brace-format
 msgid "copied to the clipboard ({provider})"
+msgstr ""
+
+msgid "copies and reads everything"
+msgstr ""
+
+msgid "copies; reads text"
+msgstr ""
+
+msgid "copies; reads text it keeps"
 msgstr ""
 
 msgid "could not give the focus back to the previous window"
@@ -415,14 +428,6 @@ msgstr ""
 msgid "install kdialog or zenity"
 msgstr ""
 
-msgid "install wl-clipboard (Wayland) or xclip (X11)"
-msgstr ""
-
-msgid ""
-"install wl-clipboard (Wayland) or xclip (X11): Klipper alone cannot give "
-"QR images nor text from password managers"
-msgstr ""
-
 msgid ""
 "install wl-clipboard to read the clipboard (QR images, text from password"
 " managers)"
@@ -442,6 +447,10 @@ msgid ""
 msgstr ""
 
 msgid "install zbar (zbarcam)"
+msgstr ""
+
+#, python-brace-format
+msgid "install {package} to read QR images and text from password managers"
 msgstr ""
 
 #, python-brace-format
@@ -542,6 +551,17 @@ msgid "not an otpauth-migration:// URI"
 msgstr ""
 
 msgid "not an otpauth:// URI"
+msgstr ""
+
+msgid "not run from a desktop session: showing every option"
+msgstr ""
+
+msgid "not supported yet: Enter copies the code"
+msgstr ""
+
+msgid ""
+"nothing can copy to the clipboard: install wl-clipboard (Wayland) or "
+"xclip (X11)"
 msgstr ""
 
 msgid "operation cancelled by the user"
@@ -670,6 +690,9 @@ msgid "valid until {time}  ·  next: {code}"
 msgstr ""
 
 msgid "without notifications, errors only go to the journal"
+msgstr ""
+
+msgid "wl-clipboard (Wayland) or xclip (X11)"
 msgstr ""
 
 #, python-brace-format

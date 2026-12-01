@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- KWallet: the first use on a new account works: KWallet's setup wizard answered the first
+  request with a failure even after creating the wallet; OTPRunner now opens it again.
+- `install`/`uninstall` only restart KRunner when its plugin list changes, and never while it
+  is still starting: Plasma 6 KRunner could crash when asked to quit at that moment.
+- `list` stays aligned with 8-digit codes.
+- Install steps include `pipx ensurepath` (on a new system, `otprunner` was not found).
 - `doctor`: each section starts with 🟢 (works), 🟠 (works, can be improved) or 🔴 (must be
   fixed), and a summary lists what to review. It only shows the options that apply to the
   session (X11 or Wayland, KDE or not), and the clipboard is a single section.

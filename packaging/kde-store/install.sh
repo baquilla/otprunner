@@ -53,7 +53,10 @@ else
         echo "  sudo zypper install python3-pipx # openSUSE"
         echo "  sudo pacman -S python-pipx       # Arch"
     fi
-    [ $has_otprunner -eq 0 ] || echo "  pipx install OTPRunner"
+    if [ $has_otprunner -ne 0 ]; then
+        echo "  pipx install OTPRunner"
+        echo "  pipx ensurepath    # ~/.local/bin in the PATH of new terminals"
+    fi
     echo "  otprunner install"
     echo "  otprunner doctor"
     echo

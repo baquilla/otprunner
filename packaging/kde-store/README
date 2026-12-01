@@ -15,10 +15,11 @@ HOW TO INSTALL
 
 sudo apt install pipx
 pipx install OTPRunner
+pipx ensurepath
 otprunner install
 otprunner doctor
 
-The first line is for Debian, Ubuntu and Kubuntu; use your distribution's pipx package otherwise. "otprunner install" registers the KRunner plugin; "otprunner doctor" checks the keystore and the desktop tools, and says what to install if something is missing. Then open KRunner and type "otp add".
+The first line is for Debian, Ubuntu and Kubuntu; use your distribution's pipx package otherwise. "pipx ensurepath" adds ~/.local/bin to your PATH: if "otprunner" is not found after it, open a new terminal. "otprunner install" registers the KRunner plugin; "otprunner doctor" checks the keystore and the desktop tools, and says what to install if something is missing. Then open KRunner and type "otp add".
 
 Optional tools, as doctor suggests: wl-clipboard on Wayland (to read QR images and text from the clipboard), xdotool and xprop on X11 (to type the codes), zbar-tools (to read QR codes with the webcam).
 

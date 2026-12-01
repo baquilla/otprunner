@@ -51,9 +51,13 @@ unlock, no app window to open, and only the line you select shows its code.
 ```bash
 sudo apt install pipx        # Debian/Ubuntu; use your distribution's package otherwise
 pipx install otprunner
+pipx ensurepath              # puts ~/.local/bin in your PATH: then open a new terminal
 otprunner install            # registers the KRunner plugin and the user service
 otprunner doctor             # checks the keystore, clipboard, screen capture…
 ```
+
+If `otprunner` is not found after `pipx ensurepath`, open a new terminal (or log in again):
+on a new system, `~/.local/bin` is only added to the `PATH` of terminals opened afterwards.
 
 Then open KRunner and type `otp add`.
 

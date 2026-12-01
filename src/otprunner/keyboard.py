@@ -33,7 +33,7 @@ from .i18n import _
 log = logging.getLogger(__name__)
 
 _TARGET_TYPES = ("_NET_WM_WINDOW_TYPE_NORMAL", "_NET_WM_WINDOW_TYPE_DIALOG")
-_PROPS = ("WM_CLASS", "_NET_WM_WINDOW_TYPE", "_NET_WM_STATE", "_NET_WM_DESKTOP")
+_PROPS = ("WM_CLASS", "_NET_WM_WINDOW_TYPE", "_NET_WM_STATE", "_NET_WM_DESKTOP", "_NET_WM_PID")
 _HEX = re.compile(r"0x[0-9a-fA-F]+")
 
 
@@ -116,8 +116,24 @@ async def target_window(bus=None) -> str | None:
         desk = _desktop(prop.get("_NET_WM_DESKTOP", ""))
         if current is not None and desk not in (None, current, 0xFFFFFFFF):
             continue  # on another virtual desktop
-        return str(int(wid, 16))
+        # X11 reuses window ids once a window is gone: keep its process to tell them apart.
+        return f"{int(wid, 16)}:{_pid(prop.get('_NET_WM_PID', ''))}"
     return None
+
+
+def _pid(prop: str) -> str:
+    m = re.search(r"=\s*(\d+)", prop)
+    return m.group(1) if m else ""
+
+
+async def _same_window(wid: str, pid: str) -> bool:
+    """Whether window ``wid`` still belongs to process ``pid`` (it was not closed and reused)."""
+    try:
+        out = await _run("xprop", "-id", hex(int(wid)), "_NET_WM_PID")
+        line = next((ln for ln in out.splitlines() if ln.startswith("_NET_WM_PID")), "")
+        return _pid(line) == pid
+    except (KeyboardError, OSError, ValueError):
+        return False
 
 
 async def _active() -> str:
@@ -158,6 +174,10 @@ async def type_text(text: str, target: str | None, bus=None, wait: float = 2.0) 
     if m == "portal":
         await _portal_type(bus, text, target, wait)
         return m
+    target, _sep, pid = target.partition(":")
+    closed = _("the previous window was closed")
+    if not await _same_window(target, pid):
+        raise KeyboardError(closed)
     try:
         runner = set((await _run("xdotool", "search", "--classname", "krunner")).split())
     except KeyboardError:
@@ -173,6 +193,8 @@ async def type_text(text: str, target: str | None, bus=None, wait: float = 2.0) 
         return await _active() == window
 
     await _ensure_focus(active, activate, target, wait)
+    if not await _same_window(target, pid):
+        raise KeyboardError(closed)
     # --clearmodifiers: the keys of the action shortcut (Shift, Alt…) may still be held.
     await _run("xdotool", "type", "--clearmodifiers", "--delay", "12", "--", text, timeout=10)
     return m

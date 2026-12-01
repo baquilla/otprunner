@@ -10,7 +10,7 @@ GH = Account(secret=b"12345678901234567890", name="alice", issuer="GitHub")
 STACK = "_NET_CLIENT_LIST_STACKING(WINDOW): window id # 0x16, 0x2c, 0x37, 0x21, 0xb"
 WINDOWS = {  # bottom to top: kate (22), minimized (44), other desktop (55), panel (33), KRunner (11)
     "0x16": 'WM_CLASS(STRING) = "kate", "kate"\n_NET_WM_WINDOW_TYPE(ATOM) = _NET_WM_WINDOW_TYPE_NORMAL\n'
-    "_NET_WM_DESKTOP(CARDINAL) = 0",
+    "_NET_WM_DESKTOP(CARDINAL) = 0\n_NET_WM_PID(CARDINAL) = 4242",
     "0x2c": 'WM_CLASS(STRING) = "dolphin", "dolphin"\n_NET_WM_STATE(ATOM) = _NET_WM_STATE_HIDDEN\n'
     "_NET_WM_DESKTOP(CARDINAL) = 0",
     "0x37": 'WM_CLASS(STRING) = "konsole", "konsole"\n_NET_WM_DESKTOP(CARDINAL) = 1',
@@ -70,11 +70,11 @@ def make(on_select="copy"):
 
 async def test_target_is_the_window_under_krunner(x11):
     assert keyboard.method() == "xdotool"
-    assert await keyboard.target_window() == "22"  # not KRunner, the panel, minimized, other desktop
+    assert await keyboard.target_window() == "22:4242"  # not KRunner, the panel, minimized, other desktop
 
 
 async def test_type_waits_for_krunner_to_close(x11):
-    assert await keyboard.type_text("123456", "22") == "xdotool"
+    assert await keyboard.type_text("123456", "22:4242") == "xdotool"
     calls = x11.read_text().splitlines()
     assert calls[:3] == ["search --classname krunner", "getactivewindow", "getactivewindow"]
     assert calls[-1] == "type --clearmodifiers --delay 12 -- 123456"
@@ -82,16 +82,23 @@ async def test_type_waits_for_krunner_to_close(x11):
 
 async def test_type_brings_back_the_target(x11, tmp_path):
     (tmp_path / "active").write_text("66\n")  # KWin focused another window
-    await keyboard.type_text("123456", "22")
+    await keyboard.type_text("123456", "22:4242")
     calls = x11.read_text().splitlines()
     assert "windowactivate --sync 22" in calls and calls[-1].startswith("type ")
+
+
+async def test_reused_window_id_is_not_typed_into(x11):
+    # 22 now belongs to another process: the target window was closed and its id reused
+    with pytest.raises(keyboard.KeyboardError):
+        await keyboard.type_text("123456", "22:999")
+    assert not any(c.startswith("type ") for c in x11.read_text().splitlines()) if x11.exists() else True
 
 
 async def test_never_types_into_another_window(x11, tmp_path):
     (tmp_path / "active").write_text("66\n")
     (tmp_path / "stuck").touch()
     with pytest.raises(keyboard.KeyboardError):
-        await keyboard.type_text("123456", "22", wait=0.2)
+        await keyboard.type_text("123456", "22:4242", wait=0.2)
     with pytest.raises(keyboard.KeyboardError):
         await keyboard.type_text("123456", None)
     assert not any(c.startswith("type ") for c in x11.read_text().splitlines())
@@ -118,7 +125,7 @@ async def test_run_type_action_types_the_current_code(x11, monkeypatch):
     await r.run(f"code{runner.SEP}GitHub:alice", "type")
     assert x11.read_text().count("type --clearmodifiers") == 2
     await r.match("otp git")  # …and looked up again when KRunner opens next time
-    assert await r._target == "22"
+    assert await r._target == "22:4242"
 
 
 async def test_old_target_is_not_used(x11, monkeypatch):
@@ -158,7 +165,7 @@ async def test_code_buttons_follow_on_select(x11):
         r = make(on_select)
         (m,) = await r.match("otp git")
         assert m[5]["actions"] == buttons
-        assert await r._target == "22"  # looked up in the background when KRunner opens
+        assert await r._target == "22:4242"  # looked up in the background when KRunner opens
 
 
 async def test_no_type_button_without_a_method(monkeypatch):

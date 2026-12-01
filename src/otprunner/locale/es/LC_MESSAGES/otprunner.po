@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OTPRunner VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 19:24+0000\n"
+"POT-Creation-Date: 2026-12-01 19:46+0000\n"
 "PO-Revision-Date: 2026-11-23 00:17+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -707,6 +707,9 @@ msgstr "el nombre no puede estar vacío"
 #, python-brace-format
 msgid "the portal returned no screenshot (code {code})"
 msgstr "el portal no devolvió captura (código {code})"
+
+msgid "the previous window was closed"
+msgstr "la ventana anterior se cerró"
 
 msgid "timed out without reading any QR code"
 msgstr "tiempo agotado sin leer ningún QR"

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OTPRunner VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 19:24+0000\n"
+"POT-Creation-Date: 2026-12-01 19:46+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -680,6 +680,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "the portal returned no screenshot (code {code})"
+msgstr ""
+
+msgid "the previous window was closed"
 msgstr ""
 
 msgid "timed out without reading any QR code"

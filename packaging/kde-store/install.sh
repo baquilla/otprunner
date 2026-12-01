@@ -55,8 +55,10 @@ else
     fi
     [ $has_otprunner -eq 0 ] || echo "  pipx install OTPRunner"
     echo "  otprunner install"
+    echo "  otprunner doctor"
     echo
-    say "Then open KRunner and type: otp add" "Después abre KRunner y escribe: otp add"
+    say "doctor says if any desktop tool is missing. Then open KRunner and type: otp add" \
+        "doctor dice si falta alguna herramienta. Después abre KRunner y escribe: otp add"
 fi
 echo
 say "More information: https://github.com/baquilla/otprunner" \

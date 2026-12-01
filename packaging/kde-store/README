@@ -1,31 +1,28 @@
-OTPRunner: your two-factor codes, one keystroke away
-====================================================
+OTPRunner: your two-factor codes, one keystroke away.
 
-TOTP codes in KRunner, with the secrets kept in your system keystore (KWallet or the
-Secret Service). Type "otp git", press Enter, and the code is in your clipboard.
+⚠ This entry does not install anything. OTPRunner is installed with pipx (see below). If you press Install, a terminal opens with these same instructions and nothing else is done.
 
-- Add accounts straight from KRunner: select the QR code on screen, paste it, or show it
-  to the webcam.
-- Import and export otpauth:// links and Google Authenticator transfer codes, including QR
-  codes to move your accounts to your phone.
-- A full command line tool too.
+WHAT IT DOES
+
+TOTP codes in KRunner, with the secrets kept in your system keystore (KWallet or the Secret Service), never in plain files.
+
+• Press Alt+Space, type "otp git", press Enter: the code is typed into the window you were in. Shift+Enter copies it instead.
+• Add accounts straight from KRunner: select the QR code on screen, paste it, or show it to the webcam.
+• Import and export otpauth:// links and Google Authenticator transfer codes, including QR codes to move your accounts to your phone.
+• A full command line tool too.
 
 HOW TO INSTALL
---------------
 
-Do not use the Install button: this entry does not install anything. If you press it, a
-terminal opens with these same instructions and nothing else is done.
+sudo apt install pipx
+pipx install OTPRunner
+otprunner install
+otprunner doctor
 
-OTPRunner is installed from PyPI with pipx:
+The first line is for Debian, Ubuntu and Kubuntu; use your distribution's pipx package otherwise. "otprunner install" registers the KRunner plugin; "otprunner doctor" checks the keystore and the desktop tools, and says what to install if something is missing. Then open KRunner and type "otp add".
 
-    sudo apt install pipx        # Debian/Ubuntu; use your distribution's package otherwise
-    pipx install OTPRunner
-    otprunner install            # registers the KRunner plugin and the user service
+Optional tools, as doctor suggests: wl-clipboard on Wayland (to read QR images and text from the clipboard), xdotool and xprop on X11 (to type the codes), zbar-tools (to read QR codes with the webcam).
 
-Then open KRunner and type "otp add".
-
-To remove it: "otprunner uninstall", then "pipx uninstall otprunner". Your secrets stay in
-the keystore.
+To remove it: "otprunner uninstall", then "pipx uninstall otprunner". Your secrets stay in the keystore.
 
 Used daily on Plasma 5.27 with X11, and tested on Plasma 6.6 with Wayland.
 

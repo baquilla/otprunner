@@ -19,7 +19,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import APP_NAME, __version__, clipboard, config, i18n
+from . import APP_NAME, __version__, clipboard, config, i18n, session
 from .i18n import N_, _
 from .runner import BUS_NAME, OBJECT_PATH
 
@@ -234,7 +234,11 @@ def install(verbose: bool = True) -> int:
         restart_krunner()
     if verbose:
         kws = " / ".join(cfg.keywords)
-        print("\n" + _("Done. Open KRunner and type “{keywords}”.").format(keywords=kws))
+        if session.detect().kde is False:
+            print("\n" + _("Done. KRunner is part of KDE Plasma: on this desktop, use the command line"))
+            print(_("(“otprunner code <filter>”, “otprunner add”…). See “otprunner --help”."))
+        else:
+            print("\n" + _("Done. Open KRunner and type “{keywords}”.").format(keywords=kws))
         if systemd:
             print(_("Logs: {command}").format(command=f"journalctl --user -u {UNIT}"))
         hint = clipboard.reader_hint()

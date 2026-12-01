@@ -1,5 +1,6 @@
 from otprunner import doctor
-from otprunner.doctor import GREEN, ORANGE, RED, Context
+from otprunner.doctor import GREEN, ORANGE, RED
+from otprunner.session import Session as Context
 
 DBUS_NAMES = ("org.kde.KWin", "org.kde.krunner", "org.kde.klipper", "org.freedesktop.portal.Desktop")
 ALL_DBUS = dict.fromkeys((*DBUS_NAMES, "org.freedesktop.Notifications"), True)
@@ -48,6 +49,12 @@ def test_red_when_nothing_works():
     assert s["Notifications"].status == ORANGE and s["Typing codes"].status == ORANGE
 
 
+def test_options_without_any_working():
+    sec = doctor.Section("X")
+    sec.options([("a", False)], RED, "install a")
+    assert sec.status == RED and sec.hints == ["install a"] and sec.in_use is None
+
+
 def test_camera_only_matters_with_a_camera():
     ctx = Context(wayland=False, kde=True)
     assert sections(ctx)["Camera"].status == GREEN
@@ -63,17 +70,22 @@ def test_unknown_context_shows_everything():
 
 def test_render_marks_the_option_in_use():
     sec = doctor.Section("X")
-    sec.add(False, "a")
-    sec.add(True, "b")
+    sec.options([("a", False), ("b", True)], RED, "never shown: b works")
     sec.worse(ORANGE, "do something")
     assert sec.render() == ["🟠 X", "     ✘ a", "     ✔ b  ← in use", "     ! do something"]
 
 
-def test_context_detect(monkeypatch):
+def test_session_detect(monkeypatch):
+    from otprunner import session
+
     monkeypatch.setenv("XDG_SESSION_TYPE", "x11")
     monkeypatch.setenv("XDG_CURRENT_DESKTOP", "KDE")
-    assert Context.detect() == Context(wayland=False, kde=True)
+    monkeypatch.setenv("KDE_SESSION_VERSION", "5")
+    assert session.detect() == Context(wayland=False, kde=True)
+    monkeypatch.setenv("XDG_SESSION_TYPE", "wayland")
+    monkeypatch.setenv("KDE_SESSION_VERSION", "6")
+    assert session.detect() == Context(wayland=True, kde=True, plasma6=True)
     monkeypatch.setenv("XDG_SESSION_TYPE", "tty")
-    monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
-    monkeypatch.delenv("XDG_CURRENT_DESKTOP")
-    assert not Context.detect().known
+    for var in ("WAYLAND_DISPLAY", "DISPLAY", "XDG_CURRENT_DESKTOP"):
+        monkeypatch.delenv(var, raising=False)
+    assert not session.detect().known

@@ -96,6 +96,7 @@ async def test_never_types_into_another_window(x11, tmp_path):
 
 def test_no_typing_on_wayland(x11, monkeypatch):
     monkeypatch.setenv("WAYLAND_DISPLAY", "wayland-0")
+    monkeypatch.setenv("XDG_SESSION_TYPE", "wayland")
     assert keyboard.method() is None
     assert "Wayland" in keyboard.install_hint()
 
@@ -191,6 +192,7 @@ async def test_auto_types_when_it_can(x11, monkeypatch):
 @pytest.fixture
 def plasma6(monkeypatch, tmp_path):
     monkeypatch.setenv("WAYLAND_DISPLAY", "wayland-0")
+    monkeypatch.setenv("XDG_SESSION_TYPE", "wayland")
     monkeypatch.setenv("XDG_CURRENT_DESKTOP", "KDE")
     monkeypatch.setenv("KDE_SESSION_VERSION", "6")
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))

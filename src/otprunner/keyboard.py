@@ -23,14 +23,12 @@ from pathlib import Path
 
 from dbus_fast import Variant
 
-from . import kwin, portal
+from . import kwin, portal, session
 from .dbusutil import DBusCallError, call
 from .i18n import _
 
 log = logging.getLogger(__name__)
 
-# Windows that are never a target: KRunner itself and the Plasma shell (panels, desktop).
-_SKIP_CLASSES = ("krunner", "plasmashell")
 _TARGET_TYPES = ("_NET_WM_WINDOW_TYPE_NORMAL", "_NET_WM_WINDOW_TYPE_DIALOG")
 _PROPS = ("WM_CLASS", "_NET_WM_WINDOW_TYPE", "_NET_WM_STATE", "_NET_WM_DESKTOP")
 _HEX = re.compile(r"0x[0-9a-fA-F]+")
@@ -41,19 +39,13 @@ class KeyboardError(RuntimeError):
 
 
 def wayland() -> bool:
-    return bool(os.environ.get("WAYLAND_DISPLAY")) or os.environ.get("XDG_SESSION_TYPE") == "wayland"
-
-
-def plasma6() -> bool:
-    desktop = os.environ.get("XDG_CURRENT_DESKTOP", "").upper().split(":")
-    version = os.environ.get("KDE_SESSION_VERSION", "")
-    return "KDE" in desktop and version.isdigit() and int(version) >= 6
+    return session.detect().wayland is True
 
 
 def method() -> str | None:
     """The typing method that would be used, or None if there is none."""
     if wayland():
-        return "portal" if plasma6() else None
+        return "portal" if session.detect().plasma6 else None
     if os.environ.get("DISPLAY") and shutil.which("xdotool") and shutil.which("xprop"):
         return "xdotool"
     return None
@@ -115,15 +107,16 @@ async def target_window(bus=None) -> str | None:
             props = await _run("xprop", "-id", wid, *_PROPS)
         except (KeyboardError, OSError):
             continue
-        wm_class = next((ln for ln in props.splitlines() if ln.startswith("WM_CLASS")), "").casefold()
-        if any(f'"{c}"' in wm_class for c in _SKIP_CLASSES):
+        prop = {ln.split("(")[0]: ln for ln in props.splitlines()}  # "WM_CLASS(STRING) = …" → WM_CLASS
+        wm_class = prop.get("WM_CLASS", "").casefold()
+        if any(f'"{c}"' in wm_class for c in kwin.SKIP):
             continue
-        types = next((ln for ln in props.splitlines() if ln.startswith("_NET_WM_WINDOW_TYPE")), "")
+        types = prop.get("_NET_WM_WINDOW_TYPE", "")
         if "_NET_WM_WINDOW_TYPE_" in types and not any(t in types for t in _TARGET_TYPES):
             continue  # docks, notifications, menus, tooltips…
-        if "_NET_WM_STATE_HIDDEN" in props:
+        if "_NET_WM_STATE_HIDDEN" in prop.get("_NET_WM_STATE", ""):
             continue  # minimized
-        desk = _desktop(next((ln for ln in props.splitlines() if ln.startswith("_NET_WM_DESKTOP")), ""))
+        desk = _desktop(prop.get("_NET_WM_DESKTOP", ""))
         if current is not None and desk not in (None, current, 0xFFFFFFFF):
             continue  # on another virtual desktop
         return str(int(wid, 16))
@@ -137,15 +130,21 @@ async def _active() -> str:
         return ""  # no active window (focus moving)
 
 
-async def _wait_focus_leaves(runner: set[str], timeout: float) -> str:
-    end = time.monotonic() + timeout
+async def _ensure_focus(active, activate, target: str, wait: float) -> None:
+    """Waits until KRunner loses the focus, then makes sure ``target`` has it.
+
+    ``active()`` returns (window id, whether it is KRunner/Plasma); ``activate(id)`` focuses a
+    window and says whether it worked. Raises KeyboardError if ``target`` does not get it.
+    """
+    end = time.monotonic() + wait
     while True:
-        active = await _active()
-        if active and active not in runner:
-            return active
-        if time.monotonic() >= end:
-            return active
+        current, is_runner = await active()
+        if (current and not is_runner) or time.monotonic() >= end:
+            break
         await asyncio.sleep(0.05)
+    # KWin may hand the focus to another window: bring back the one the user was in.
+    if current != target and not await activate(target):
+        raise KeyboardError(_("could not give the focus back to the previous window"))
 
 
 async def type_text(text: str, target: str | None, bus=None, wait: float = 2.0) -> str:
@@ -166,13 +165,17 @@ async def type_text(text: str, target: str | None, bus=None, wait: float = 2.0) 
         runner = set((await _run("xdotool", "search", "--classname", "krunner")).split())
     except KeyboardError:
         runner = set()  # search exits with 1 when nothing matches
-    active = await _wait_focus_leaves(runner, wait)
-    if active != target:
-        # KWin may hand the focus to another window: bring back the one the user was in.
+
+    async def active():
+        current = await _active()
+        return current, current in runner
+
+    async def activate(window):
         with contextlib.suppress(KeyboardError):
-            await _run("xdotool", "windowactivate", "--sync", target, timeout=2)
-        if await _active() != target:
-            raise KeyboardError(_("could not give the focus back to the previous window"))
+            await _run("xdotool", "windowactivate", "--sync", window, timeout=2)
+        return await _active() == window
+
+    await _ensure_focus(active, activate, target, wait)
     # --clearmodifiers: the keys of the action shortcut (Shift, Alt…) may still be held.
     await _run("xdotool", "type", "--clearmodifiers", "--delay", "12", "--", text, timeout=10)
     return m
@@ -215,50 +218,42 @@ async def _start_session(bus) -> str:
             "CreateSession",
             "a{sv}",
             [],
-            {"session_handle_token": Variant("s", "otprunner" + os.urandom(4).hex())},
+            {"session_handle_token": Variant("s", portal.token())},
             10,
         )
         if code != 0:
             raise KeyboardError(_("the Remote Desktop portal refused the session"))
-        session = res["session_handle"].value
+        rd = res["session_handle"].value
         opts = {"types": Variant("u", _KEYBOARD), "persist_mode": Variant("u", _PERSIST)}
         with contextlib.suppress(OSError):
             opts["restore_token"] = Variant("s", token_path().read_text().strip())
-        code, _res = await portal.request(bus, RD, "SelectDevices", "oa{sv}", [session], opts, 10)
+        code, _res = await portal.request(bus, RD, "SelectDevices", "oa{sv}", [rd], opts, 10)
         if code == 0:
-            code, res = await portal.request(bus, RD, "Start", "osa{sv}", [session, ""], {}, PERMISSION_TIMEOUT)
+            code, res = await portal.request(bus, RD, "Start", "osa{sv}", [rd, ""], {}, PERMISSION_TIMEOUT)
     except (DBusCallError, portal.PortalTimeout) as e:
         raise KeyboardError(str(e)) from None
     if code != 0:
-        await _close(bus, session)
+        await _close(bus, rd)
         raise KeyboardError(_("permission to type was not granted"))
     if "restore_token" in res:
         _save_token(res["restore_token"].value)
-    return session
+    return rd
 
 
-async def _close(bus, session: str) -> None:
+async def _close(bus, rd: str) -> None:
     with contextlib.suppress(DBusCallError):
-        await call(bus, portal.DEST, session, "org.freedesktop.portal.Session", "Close")
+        await call(bus, portal.DEST, rd, "org.freedesktop.portal.Session", "Close")
 
 
 async def _focus(bus, target: str, wait: float) -> None:
-    """Waits for KRunner to close, then makes sure ``target`` has the focus."""
-    end = time.monotonic() + wait
     try:
-        while True:
-            active, is_plasma = await kwin.active_window(bus)
-            if (active and not is_plasma) or time.monotonic() >= end:
-                break
-            await asyncio.sleep(0.05)
-        if active != target and not await kwin.activate(bus, target):
-            raise KeyboardError(_("could not give the focus back to the previous window"))
+        await _ensure_focus(lambda: kwin.active_window(bus), lambda w: kwin.activate(bus, w), target, wait)
     except kwin.KWinError as e:
         raise KeyboardError(str(e)) from None
 
 
 async def _portal_type(bus, text: str, target: str, wait: float) -> None:
-    session = await _start_session(bus)  # first: the permission dialog may take the focus
+    rd = await _start_session(bus)  # first: the permission dialog may take the focus
     try:
         await _focus(bus, target, wait)
         for ch in text:
@@ -270,10 +265,10 @@ async def _portal_type(bus, text: str, target: str, wait: float) -> None:
                     RD,
                     "NotifyKeyboardKeysym",
                     "oa{sv}iu",
-                    [session, {}, keysym(ch), pressed],
+                    [rd, {}, keysym(ch), pressed],
                 )
             await asyncio.sleep(0.01)
     except DBusCallError as e:
         raise KeyboardError(str(e)) from None
     finally:
-        await _close(bus, session)
+        await _close(bus, rd)

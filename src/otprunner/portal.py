@@ -11,7 +11,7 @@ import secrets
 
 from dbus_fast import Message, MessageType, Variant
 
-from .dbusutil import call
+from .dbusutil import DBUS, call
 
 DEST = "org.freedesktop.portal.Desktop"
 PATH = "/org/freedesktop/portal/desktop"
@@ -21,6 +21,11 @@ class PortalTimeout(asyncio.TimeoutError):
     pass
 
 
+def token() -> str:
+    """A handle token for requests and sessions."""
+    return "otprunner" + secrets.token_hex(4)
+
+
 async def request(
     bus, iface: str, member: str, sig: str, args: list, options: dict, timeout: float
 ) -> tuple[int, dict]:
@@ -28,9 +33,9 @@ async def request(
 
     ``sig`` is the full signature, options included. Code 0 is success, 1 cancelled by the user.
     """
-    token = "otprunner" + secrets.token_hex(4)
+    handle = token()
     sender = bus.unique_name.lstrip(":").replace(".", "_")
-    req_path = f"{PATH}/request/{sender}/{token}"
+    req_path = f"{PATH}/request/{sender}/{handle}"
     fut: asyncio.Future = asyncio.get_running_loop().create_future()
 
     def handler(msg: Message):
@@ -39,16 +44,14 @@ async def request(
             fut.set_result(msg.body)
 
     rule = f"type='signal',interface='org.freedesktop.portal.Request',member='Response',path='{req_path}'"
-    await call(bus, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "AddMatch", "s", [rule])
+    await call(bus, *DBUS, "AddMatch", "s", [rule])
     bus.add_message_handler(handler)
     try:
-        await call(bus, DEST, PATH, iface, member, sig, [*args, {**options, "handle_token": Variant("s", token)}])
+        await call(bus, DEST, PATH, iface, member, sig, [*args, {**options, "handle_token": Variant("s", handle)}])
         code, results = await asyncio.wait_for(fut, timeout)
     except asyncio.TimeoutError:
         raise PortalTimeout(f"portal {member}: timed out") from None
     finally:
         bus.remove_message_handler(handler)
-        await call(
-            bus, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "RemoveMatch", "s", [rule]
-        )
+        await call(bus, *DBUS, "RemoveMatch", "s", [rule])
     return code, results

@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 import platform
 import shutil
 import sys
 from dataclasses import dataclass, field
 
-from . import APP_NAME, __version__, camera, config, i18n, keyboard
+from . import APP_NAME, __version__, camera, config, i18n, keyboard, session
 from .dbusutil import NoSessionBus, name_available, session_bus
 from .i18n import _
+from .session import Session
 from .store import BACKENDS, StoreUnavailable, kwallet, secretservice
 
 OK, NO, WARN = "✔", "✘", "!"
@@ -38,35 +40,8 @@ def _env() -> list[tuple[str, str]]:
     ]
 
 
-@dataclass
-class Context:
-    """What the session is. None: unknown (e.g. run over ssh), so every option is shown."""
-
-    wayland: bool | None
-    kde: bool | None
-    plasma6: bool = False
-
-    @classmethod
-    def detect(cls) -> Context:
-        session = os.environ.get("XDG_SESSION_TYPE", "")
-        wayland = {"wayland": True, "x11": False}.get(session)
-        if wayland is None and os.environ.get("WAYLAND_DISPLAY"):
-            wayland = True
-        desktop = os.environ.get("XDG_CURRENT_DESKTOP", "")
-        kde = ("KDE" in desktop.upper().split(":") or bool(os.environ.get("KDE_SESSION_VERSION"))) if desktop else None
-        return cls(wayland, kde, keyboard.plasma6())
-
-    @property
-    def x11(self) -> bool | None:
-        return None if self.wayland is None else not self.wayland
-
-    @property
-    def known(self) -> bool:
-        return self.wayland is not None and self.kde is not None
-
-
 def _maybe(flag: bool | None) -> bool:
-    """Show an option that applies when ``flag`` is true, or when the context is unknown."""
+    """Show an option that applies when ``flag`` is true, or when the session is unknown."""
     return flag is not False
 
 
@@ -76,10 +51,20 @@ class Section:
     status: str = GREEN
     items: list[tuple[bool | None, str, str]] = field(default_factory=list)  # (ok, name, note); None: info
     hints: list[str] = field(default_factory=list)
-    in_use: int | None = -1  # item marked "in use": -1, the first that works; None, none
+    in_use: int | None = None  # index of the item marked "in use"
 
     def add(self, ok: bool | None, name: str, note: str = "") -> None:
         self.items.append((ok, name, note))
+
+    def options(self, opts: list[tuple[str, bool]], status: str, hint: str) -> None:
+        """Alternatives where one is enough: marks the first that works, or ``status`` if none."""
+        for name, ok in opts:
+            self.add(ok, name)
+        first = next((i for i, (_n, ok) in enumerate(opts) if ok), None)
+        if first is None:
+            self.worse(status, hint)
+        elif len(opts) > 1:
+            self.in_use = first
 
     def worse(self, status: str, hint: str = "") -> None:
         order = (GREEN, ORANGE, RED)
@@ -90,13 +75,9 @@ class Section:
 
     def render(self) -> list[str]:
         lines = [f"{self.status} {self.title}"]
-        first = self.in_use
-        if first == -1:
-            first = next((i for i, (ok, _n, _t) in enumerate(self.items) if ok), None)
-            first = first if len(self.items) > 1 else None
         width = max((len(n) for _ok, n, note in self.items if note), default=0)
         for i, (ok, name, note) in enumerate(self.items):
-            mark = "  ← " + _("in use") if i == first else ""
+            mark = "  ← " + _("in use") if i == self.in_use else ""
             sign = "·" if ok is None else OK if ok else NO
             text = f"{name:{width}}  {note}" if note else name
             lines.append(f"     {sign} {text}{mark}")
@@ -104,21 +85,19 @@ class Section:
         return lines
 
 
-def tool_sections(ctx: Context, has_bin, has_dbus: dict[str, bool], cam_devices: list[str], cam_readers: list[str]):
+def tool_sections(ctx: Session, has_bin, has_dbus: dict[str, bool], cam_devices: list[str], cam_readers: list[str]):
     """The sections about desktop tools, with only the options that apply to ``ctx``."""
     out = []
 
     if _maybe(ctx.kde):
         sec = Section("KRunner")
-        ok = has_dbus["org.kde.krunner"]
-        sec.add(ok, "org.kde.krunner (DBus)")
-        if not ok:
-            sec.worse(RED, _("KRunner is not running (KDE Plasma only)"))
+        krunner = [("org.kde.krunner (DBus)", has_dbus["org.kde.krunner"])]
+        sec.options(krunner, RED, _("KRunner is not running (KDE Plasma only)"))
         out.append(sec)
 
     # Clipboard: copying needs one option; reading everything (QR images, text that Klipper
-    # does not keep) needs wl-paste on Wayland or xclip on X11.
-    sec = Section(_("Clipboard"), in_use=None)  # each option says what it does
+    # does not keep) needs wl-paste on Wayland or xclip on X11. Each option says what it does.
+    sec = Section(_("Clipboard"))
     klipper = has_dbus["org.kde.klipper"]
     if _maybe(ctx.kde):
         sec.add(klipper, "Klipper (DBus)", _("copies; reads text it keeps"))
@@ -126,13 +105,13 @@ def tool_sections(ctx: Context, has_bin, has_dbus: dict[str, bool], cam_devices:
     if _maybe(ctx.wayland):
         wl = has_bin("wl-copy") and has_bin("wl-paste")
         sec.add(wl, "wl-clipboard", _("copies and reads everything"))
-        full_reader |= wl and ctx.wayland is not False
+        full_reader |= wl
         copier |= wl
     if _maybe(ctx.x11):
         xclip, xsel = has_bin("xclip"), has_bin("xsel")
         sec.add(xclip, "xclip", _("copies and reads everything"))
         sec.add(xsel, "xsel", _("copies; reads text"))
-        full_reader |= xclip and ctx.x11 is not False
+        full_reader |= xclip
         copier |= xclip or xsel
     if not copier:
         sec.worse(RED, _("nothing can copy to the clipboard: install wl-clipboard (Wayland) or xclip (X11)"))
@@ -166,50 +145,43 @@ def tool_sections(ctx: Context, has_bin, has_dbus: dict[str, bool], cam_devices:
     out.append(sec)
 
     sec = Section(_("Screen capture"))
-    opts = []
-    if _maybe(ctx.kde):
-        opts.append(("spectacle", has_bin("spectacle")))
+    opts = [("spectacle", has_bin("spectacle"))] if _maybe(ctx.kde) else []
     opts.append((_("XDG Screenshot portal"), has_dbus["org.freedesktop.portal.Desktop"]))
     if ctx.kde is not True and _maybe(ctx.x11):
         opts += [("gnome-screenshot", has_bin("gnome-screenshot")), ("maim", has_bin("maim"))]
-    for name, ok in opts:
-        sec.add(ok, name)
-    if not any(ok for _n, ok in opts):
-        sec.worse(RED, _("install xdg-desktop-portal-kde/-gnome or spectacle"))
+    sec.options(opts, RED, _("install xdg-desktop-portal-kde/-gnome or spectacle"))
     out.append(sec)
 
     devices = ", ".join(cam_devices) or _("no /dev/video* devices")
     sec = Section(_("Camera ({devices})").format(devices=devices))
-    sec.add("zbarcam" in cam_readers, "zbarcam")
-    sec.add("opencv" in cam_readers, "opencv")
-    if cam_devices and not cam_readers:
-        sec.worse(ORANGE, camera.install_hint())
+    # Only worth fixing with a camera: without one, a missing reader is no problem.
+    sec.options(
+        [("zbarcam", "zbarcam" in cam_readers), ("opencv", "opencv" in cam_readers)],
+        ORANGE if cam_devices else GREEN,
+        camera.install_hint() if cam_devices else "",
+    )
     out.append(sec)
 
     sec = Section(_("Dialogs"))
-    opts = []
-    if _maybe(ctx.kde):
-        opts.append(("kdialog", has_bin("kdialog")))
+    opts = [("kdialog", has_bin("kdialog"))] if _maybe(ctx.kde) else []
     if ctx.kde is not True:
         opts.append(("zenity", has_bin("zenity")))
-    for name, ok in opts:
-        sec.add(ok, name)
-    if not any(ok for _n, ok in opts):
-        sec.worse(RED, _("install kdialog or zenity"))
+    sec.options(opts, RED, _("install kdialog or zenity"))
     out.append(sec)
 
     sec = Section(_("Notifications"))
-    ok = has_dbus["org.freedesktop.Notifications"]
-    sec.add(ok, "org.freedesktop.Notifications")
-    if not ok:
-        sec.worse(ORANGE, _("without notifications, errors only go to the journal"))
+    sec.options(
+        [("org.freedesktop.Notifications", has_dbus["org.freedesktop.Notifications"])],
+        ORANGE,
+        _("without notifications, errors only go to the journal"),
+    )
     out.append(sec)
     return out
 
 
 async def run() -> int:
     cfg = config.load()
-    ctx = Context.detect()
+    ctx = session.detect()
     for k, v in _env():
         print(f"{k:14} {v}")
     if not ctx.known:
@@ -238,13 +210,12 @@ async def run() -> int:
             except StoreUnavailable as e:
                 sec.add(False, name, str(e))
         if chosen is None:
-            sec.in_use = None
             sec.worse(RED, _("no usable keystore: install/enable KWallet, GNOME Keyring or KeePassXC"))
         sections.append(sec)
 
         from . import install
 
-        sec = Section(_("Installation"), in_use=None)
+        sec = Section(_("Installation"))
         for key, path in install.paths().items():
             sec.add(path.exists(), key, str(path))
             if not path.exists():
@@ -260,7 +231,7 @@ async def run() -> int:
             "org.freedesktop.portal.Desktop",
             "org.freedesktop.Notifications",
         )
-        has_dbus = {n: await name_available(bus, n) for n in names}
+        has_dbus = dict(zip(names, await asyncio.gather(*(name_available(bus, n) for n in names)), strict=True))
         sections += tool_sections(
             ctx, lambda b: shutil.which(b) is not None, has_dbus, camera.devices(), camera.providers()
         )

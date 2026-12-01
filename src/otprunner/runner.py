@@ -107,7 +107,6 @@ class Runner:
 
         The target is kept for a moment: Plasma 6 calls Teardown before Run.
         """
-        log.debug("KRunner closed (Teardown)")
         self.forget()
         self._session_open = False
 
@@ -117,12 +116,15 @@ class Runner:
         A new lookup also happens after 10 s without queries, in case Teardown was missed.
         """
         now = time.monotonic()
-        stale = now - self._last_match > 10
+        stale = now - self._last_match > TARGET_TTL
         self._last_match = now
-        if (not self._session_open or self._target is None or stale) and keyboard.method():
+        if (not self._session_open or stale) and keyboard.method():
             self._session_open = True
-            log.debug("KRunner opened: looking up the window to type into")
             self._target = asyncio.get_running_loop().create_task(keyboard.target_window(self.bus))
+
+    def _fresh_target(self) -> asyncio.Task | None:
+        """The target window of the last session, unless it is old (Run comes right after the queries)."""
+        return self._target if time.monotonic() - self._last_match < TARGET_TTL else None
 
     def _no_match(self, accounts: dict, flt: str) -> tuple:
         if not accounts:
@@ -166,6 +168,8 @@ class Runner:
             return [self._no_match(accounts, flt), *self._command_matches(cmds or ["add"])]
         names, more = self._fit(names, self.cfg.max_results - len(cmds))
         now = time.time()
+        enter = self._enter_action()
+        typing, actions = enter == "type", self._code_actions(enter)
         out = []
         for i, name in enumerate(names):
             a = accounts[name]
@@ -173,7 +177,6 @@ class Runner:
             # mostramos datos que siguen siendo ciertos: hasta cuándo vale y el siguiente.
             # Enter copia siempre el código vigente (se calcula en Run).
             mode = self.cfg.show_codes
-            typing = self._enter_action() == "type"
             if a.type == "hotp":
                 if typing:
                     text, sub = name, _("HOTP: Enter generates and types the next code")
@@ -194,7 +197,7 @@ class Runner:
                 text, sub = name, _("Enter copies the code")
             exact = name.casefold() == f
             relevance = 1.0 if exact else max(0.5, 0.99 - i * 0.001)
-            props = {"subtext": sub, "category": CATEGORY, "actions": self._code_actions()}
+            props = {"subtext": sub, "category": CATEGORY, "actions": actions}
             out.append((f"code{SEP}{name}", text, ICON, EXACT, relevance, props))
         return out + self._more(more, flt) + self._command_matches(cmds)
 
@@ -204,9 +207,9 @@ class Runner:
             return "type" if keyboard.method() else "copy"
         return self.cfg.on_select
 
-    def _code_actions(self) -> list[str]:
+    def _code_actions(self, enter: str) -> list[str]:
         """The action button of a code: the one that Enter does not do."""
-        if self._enter_action() == "type":
+        if enter == "type":
             return ["copy"]
         return ["type"] if keyboard.method() else []
 
@@ -457,9 +460,7 @@ class Runner:
     async def run(self, match_id: str, action_id: str) -> None:
         self.last_activity = time.monotonic()
         action = action_id or self._enter_action()
-        # The target of the last session, unless it is old (Run comes right after the queries).
-        recent = time.monotonic() - self._last_match < TARGET_TTL
-        target = self._target if recent else None
+        target = self._fresh_target()
         kind, _sep, name = match_id.partition(SEP)
         if kind == "query":
             await asyncio.sleep(0.2)  # dejar que KRunner se cierre antes de reabrirlo
@@ -488,9 +489,8 @@ class Runner:
             if action == "type":
                 try:
                     window = await target if target is not None else None
-                    log.debug("typing into window %s", window)
                     how = await keyboard.type_text(code, window, self.bus)
-                    log.info("code for %s typed (%s)", name, how)
+                    log.info("code for %s typed (%s, window %s)", name, how, window)
                     return
                 except keyboard.KeyboardError as e:
                     log.warning("could not type the code for %s: %s", name, e)

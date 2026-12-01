@@ -19,10 +19,11 @@ from dbus_fast.service import ServiceInterface, method
 from .dbusutil import DBusCallError, call
 
 IFACE = "io.github.baquilla.otprunner.KWin"
+TIMEOUT = 3  # seconds for a script to answer
 PATH = "/io/github/baquilla/otprunner/kwin"
 
 # Windows that are never a target: KRunner and the Plasma shell (panels, desktop, popups).
-_SKIP = ("krunner", "plasmashell")
+SKIP = ("krunner", "plasmashell")
 
 _TARGET_JS = """
 const skip = SKIP;
@@ -73,13 +74,15 @@ class _Callback(ServiceInterface):
             fut.set_result(value)
 
 
-_callbacks: dict[int, _Callback] = {}  # per bus
+# bus → its exported _Callback. dbus-fast buses do not support weak references; the service
+# has a single bus for its whole life, so keeping it here costs nothing.
+_callbacks: dict = {}
 
 
 def _callback(bus) -> _Callback:
-    cb = _callbacks.get(id(bus))
+    cb = _callbacks.get(bus)
     if cb is None:
-        cb = _callbacks[id(bus)] = _Callback()
+        cb = _callbacks[bus] = _Callback()
         bus.export(PATH, cb)
     return cb
 
@@ -91,7 +94,7 @@ async def _call(bus, path: str, iface: str, member: str, sig: str = "", body=Non
         raise KWinError(f"KWin {member}: {e}") from None
 
 
-async def run(bus, js: str, timeout: float = 3) -> str:
+async def run(bus, js: str) -> str:
     """Runs ``js`` in KWin; the script answers with ``reply(string)``."""
     cb = _callback(bus)
     token = secrets.token_hex(6)
@@ -108,7 +111,7 @@ async def run(bus, js: str, timeout: float = 3) -> str:
             f.write(head + js)
         (sid,) = await _call(bus, "/Scripting", "org.kde.kwin.Scripting", "loadScript", "ss", [path, plugin])
         await _call(bus, f"/Scripting/Script{sid}", "org.kde.kwin.Script", "run")
-        return await asyncio.wait_for(fut, timeout)
+        return await asyncio.wait_for(fut, TIMEOUT)
     except asyncio.TimeoutError:
         raise KWinError("KWin did not answer") from None
     finally:
@@ -121,14 +124,14 @@ async def run(bus, js: str, timeout: float = 3) -> str:
 
 async def target_window(bus) -> str | None:
     """The topmost normal window on the current desktop, not KRunner nor Plasma."""
-    found = await run(bus, f"const SKIP = {json.dumps(list(_SKIP))};\n" + _TARGET_JS)
+    found = await run(bus, f"const SKIP = {json.dumps(list(SKIP))};\n" + _TARGET_JS)
     return found or None
 
 
 async def active_window(bus) -> tuple[str, bool]:
     """(id of the active window, whether it is KRunner/Plasma)."""
     info = json.loads(await run(bus, _ACTIVE_JS))
-    return info.get("id", ""), any(s in info.get("cls", "") for s in _SKIP)
+    return info.get("id", ""), any(s in info.get("cls", "") for s in SKIP)
 
 
 async def activate(bus, window: str) -> bool:

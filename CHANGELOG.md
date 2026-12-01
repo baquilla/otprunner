@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.2 (2026-12-01)
 
 - KWallet 6: accounts were saved but not read back (`list` empty, no results in KRunner),
   because kwalletd6 returns nothing from `readPasswordList`. Entries are now read one by one.

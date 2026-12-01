@@ -5,6 +5,8 @@ Accounts are stored as "passwords" in the ``<app>`` folder of the network wallet
 
 from __future__ import annotations
 
+import asyncio
+
 from ..dbusutil import DBusCallError, call, name_available, session_bus
 from ..i18n import _
 from .base import Store, StoreError, StoreUnavailable
@@ -61,13 +63,28 @@ class KWalletStore(Store):
             if ok:
                 return self.handle
         # May show the password dialog; dbus-fast waits without a timeout.
+        (existed,) = await self._call("wallets")
         (self.handle,) = await self._call("open", "sxs", [self.wallet, 0, self.app])
+        if self.handle < 0 and self.wallet not in existed:
+            # A new user: the open showed KWallet's first-run wizard, and kwalletd6 answers it
+            # with a failure even when the wallet was created. Open it again once it exists.
+            self.handle = await self._open_new()
         if self.handle < 0:
             raise StoreError(_("could not open the wallet (cancelled?)"))
         (has,) = await self._call("hasFolder", "iss", [self.handle, self.folder, self.app])
         if not has:
             await self._call("createFolder", "iss", [self.handle, self.folder, self.app])
         return self.handle
+
+    async def _open_new(self, tries: int = 10) -> int:
+        for _try in range(tries):
+            (wallets,) = await self._call("wallets")
+            if self.wallet in wallets:
+                (handle,) = await self._call("open", "sxs", [self.wallet, 0, self.app])
+                if handle >= 0:
+                    return handle
+            await asyncio.sleep(0.5)
+        return -1
 
     async def _load(self) -> dict[str, str]:
         # One readPassword per entry: kwalletd6 (KF 6.24) returns nothing from readPasswordList.

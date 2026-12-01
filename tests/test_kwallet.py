@@ -5,17 +5,29 @@ GH = Account(secret=b"12345678901234567890", name="alice", issuer="GitHub")
 
 
 class FakeKWalletd6:
-    """Answers like kwalletd6 6.24: readPasswordList finds nothing, readPassword works."""
+    """Answers like kwalletd6 6.24: readPasswordList finds nothing, readPassword works.
 
-    def __init__(self):
+    With ``first_run``, the wallet does not exist yet: the first open shows the setup wizard,
+    creates the wallet and still answers -1, like kwalletd6 does.
+    """
+
+    def __init__(self, first_run=False):
         self.entries = {}
+        self.wallets = [] if first_run else ["kdewallet"]
+        self.opens = 0
 
     async def __call__(self, member, sig="", body=None):
         body = body or []
         match member:
             case "isOpen":
                 return [True]
+            case "wallets":
+                return [list(self.wallets)]
             case "open":
+                self.opens += 1
+                if not self.wallets:
+                    self.wallets.append(body[0])  # the wizard created it…
+                    return [-1]  # …but this open fails
                 return [7]
             case "hasFolder":
                 return [True]
@@ -36,9 +48,10 @@ class FakeKWalletd6:
         raise AssertionError(member)
 
 
-def store():
+def store(first_run=False):
     s = KWalletStore(None, "otprunner", False, "org.kde.kwalletd6", "/modules/kwalletd6")
-    s._call = FakeKWalletd6()
+    s.wallet = "kdewallet"
+    s._call = FakeKWalletd6(first_run)
     return s
 
 
@@ -50,3 +63,9 @@ async def test_reads_back_what_it_writes():
     await s.rename("GitHub:alice", "gh")
     assert list(await s.all()) == ["gh"]
     assert await s.delete("gh") and await s.names() == []
+
+
+async def test_first_run_wizard_then_works():
+    s = store(first_run=True)
+    await s.put("GitHub:alice", GH)  # the open that showed the wizard failed; it is retried
+    assert await s.names() == ["GitHub:alice"] and s._call.opens == 2

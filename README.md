@@ -61,9 +61,10 @@ on a new system, `~/.local/bin` is only added to the `PATH` of terminals opened 
 
 Then open KRunner and type `otp add`.
 
-It is used daily on Plasma 5.27 with X11, has been tested on Plasma 6.6 with Wayland
-(Kubuntu 26.04), and installs cleanly on Ubuntu 24.04, 25.10, 26.04 and 26.10. GNOME and
-other desktops are supported but less tested: reports are welcome.
+It is used daily on Plasma 5.27 with X11, and tested from a clean install on Kubuntu 26.04
+(Plasma 6.6) and 26.10 (Plasma 6.7) with Wayland; it also installs cleanly on Ubuntu 24.04
+and 25.10. On GNOME (Ubuntu 26.04) the command line and GNOME Keyring work; search
+integration is on the roadmap. Reports are welcome.
 
 `otprunner uninstall` removes the plugin; your secrets stay in the keystore.
 
@@ -100,7 +101,11 @@ Ideas and planned work; discussion and help welcome in the
   from KWallet 6, the clipboard read with `wl-clipboard`, codes typed through KWin and the
   Remote Desktop portal, and KRunner 6's order of calls (Teardown before Run).
 - [ ] **Flathub**, so it shows up in Discover.
-- [ ] **GNOME Shell** search provider.
+- [ ] **GNOME Shell search provider**, so accounts show up in the GNOME search:
+  - Enter copies the code (GNOME does not let other programs see or focus windows, so it
+    cannot be typed safely); the commands stay in the command line;
+  - GNOME Shell only reads search providers from system directories, so `otprunner install`
+    will need `sudo` once for one small file (it will print the exact command).
 - [ ] More translations.
 - [x] Translate the remaining Spanish code comments to English.
 

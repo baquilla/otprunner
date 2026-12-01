@@ -18,6 +18,15 @@
   and a “+N more” line visible; type more letters to narrow the list down.
 - KRunner does not refresh results while the text stays the same, so a code on screen may
   have expired. <kbd>Enter</kbd> always copies the current code.
+- **Type instead of copy** (X11): the *Type the code* button on a code types it into the
+  window you were in, once KRunner closes; nothing goes through the clipboard. When typing
+  is available, <kbd>Enter</kbd> types and the button copies; `on_select = "copy"` swaps them.
+  <kbd>Shift</kbd>+<kbd>Enter</kbd> presses the button (KRunner runs a result's first action
+  with it, in Plasma 5 and 6); <kbd>Tab</kbd> also moves to it.
+  - The window is the one under KRunner when it opened. If the focus does not go back to it,
+    OTPRunner activates it; if that fails, nothing is typed.
+  - When it cannot type (no `xdotool`/`xprop`, Wayland, no window to go back to), it copies
+    the code and says why. Wayland support is planned.
 
 ### Adding accounts
 
@@ -66,6 +75,7 @@ backend = "auto"            # auto (KWallet if present, otherwise Secret Service
 keywords = ["otp", "otpr"]  # KRunner keywords
 idle_timeout = 600          # idle seconds before the service exits (0 = never)
 show_codes = "selected"     # selected | always | never
+on_select = "auto"          # auto (type when it can, else copy) | copy | type: what Enter does
 max_results = 7             # results OTPRunner returns (raise it if no other runner answers)
 camera = "/dev/video0"      # optional: camera device
 language = "es"             # optional: interface language (default: the desktop's)
@@ -87,6 +97,7 @@ what is missing.
 | Keystore | KWallet (`kwalletd5`/`kwalletd6`) · Secret Service (GNOME Keyring, KeePassXC…) |
 | Screen capture | `spectacle` · XDG desktop portal · `gnome-screenshot` · `maim` |
 | Clipboard | Klipper · `wl-clipboard` (Wayland) · `xclip` / `xsel` (X11) |
+| Typing codes (optional) | `xdotool` and `xprop` (`x11-utils`), X11 |
 | Dialogs | `kdialog` · `zenity` |
 | Camera (optional) | `zbar-tools` (`zbarcam`) · `pipx inject otprunner opencv-python` |
 

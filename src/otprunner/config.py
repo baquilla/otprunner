@@ -6,6 +6,7 @@ Ejemplo::
     keywords = ["otp", "otpr"]  # palabras clave en KRunner
     idle_timeout = 600          # segundos sin uso antes de cerrar el servicio (0 = nunca)
     show_codes = "selected"     # selected: solo en la línea seleccionada | always | never
+    on_select = "auto"          # auto | copy | type: qué hace Enter con el código (auto: type si se puede)
     max_results = 7             # resultados devueltos: KRunner reparte 15 entre los runners que respondan
     language = "es"             # idioma de la interfaz (por defecto, el del escritorio)
     camera = "/dev/video0"      # dispositivo de la cámara (por defecto, el del lector)
@@ -27,6 +28,7 @@ else:  # pragma: no cover
 
 
 SHOW_CODES = ("selected", "always", "never")
+ON_SELECT = ("auto", "copy", "type")
 
 
 def config_path() -> Path:
@@ -40,6 +42,7 @@ class Config:
     keywords: list[str] = field(default_factory=lambda: ["otp", "otpr"])
     idle_timeout: float = 600
     show_codes: str = "selected"
+    on_select: str = "auto"
     max_results: int = 7
     camera: str | None = None
     language: str | None = None
@@ -70,6 +73,15 @@ def load(path: Path | None = None) -> Config:
         print(
             "otprunner: "
             + _("invalid show_codes={value} (use {valid})").format(value=repr(show), valid=", ".join(SHOW_CODES)),
+            file=sys.stderr,
+        )
+    on_select = data.get("on_select")
+    if on_select in ON_SELECT:
+        cfg.on_select = on_select
+    elif on_select is not None:
+        print(
+            "otprunner: "
+            + _("invalid on_select={value} (use {valid})").format(value=repr(on_select), valid=", ".join(ON_SELECT)),
             file=sys.stderr,
         )
     limit = data.get("max_results")

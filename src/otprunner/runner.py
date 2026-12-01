@@ -15,7 +15,7 @@ from dbus_fast.aio import MessageBus
 from dbus_fast.constants import RequestNameReply
 from dbus_fast.service import ServiceInterface, method
 
-from . import APP_NAME, adding, camera, capture, clipboard, config, dialogs, exporting, i18n
+from . import APP_NAME, adding, camera, capture, clipboard, config, dialogs, exporting, i18n, keyboard
 from .dbusutil import call
 from .i18n import _, ngettext
 from .notify import notify
@@ -60,6 +60,9 @@ class Runner:
         self._cache_at = 0.0
         self._lock = asyncio.Lock()
         self.last_activity = time.monotonic()
+        # Window to type into, looked up when KRunner opens (see _remember_target).
+        self._target: asyncio.Task | None = None
+        self._last_match = 0.0
 
     # --- consultas ----------------------------------------------------------
     def parse(self, query: str) -> str | None:
@@ -97,6 +100,22 @@ class Runner:
     def forget(self) -> None:
         self._cache = None
 
+    def end_session(self) -> None:
+        """KRunner closed: reload the keystore and look up the target window next time."""
+        self.forget()
+        self._target = None
+
+    def _remember_target(self) -> None:
+        """At the start of a KRunner session, note the window under it for the Type action.
+
+        A new lookup also happens after 10 s without queries, in case Teardown was missed.
+        """
+        now = time.monotonic()
+        stale = now - self._last_match > 10
+        self._last_match = now
+        if (self._target is None or stale) and keyboard.method():
+            self._target = asyncio.get_running_loop().create_task(keyboard.target_window())
+
     def _no_match(self, accounts: dict, flt: str) -> tuple:
         if not accounts:
             text = _("No accounts yet")
@@ -110,6 +129,7 @@ class Runner:
         if flt is None:
             return []
         self.last_activity = time.monotonic()
+        self._remember_target()
         try:
             accounts = await self.accounts()
         except (StoreError, OtpError) as e:
@@ -145,8 +165,12 @@ class Runner:
             # mostramos datos que siguen siendo ciertos: hasta cuándo vale y el siguiente.
             # Enter copia siempre el código vigente (se calcula en Run).
             mode = self.cfg.show_codes
+            typing = self._enter_action() == "type"
             if a.type == "hotp":
-                text, sub = name, _("HOTP: Enter generates and copies the next code")
+                if typing:
+                    text, sub = name, _("HOTP: Enter generates and types the next code")
+                else:
+                    text, sub = name, _("HOTP: Enter generates and copies the next code")
             elif mode == "always":
                 expires = now + a.remaining(now)
                 text = f"{fmt_code(a.code(now))}   {name}"
@@ -156,12 +180,27 @@ class Runner:
             elif mode == "selected":
                 # Plasma 5 solo muestra el subtítulo de la línea seleccionada.
                 text, sub = name, fmt_code(a.code(now))
-            else:  # never
+            elif typing:  # never
+                text, sub = name, _("Enter types the code")
+            else:
                 text, sub = name, _("Enter copies the code")
             exact = name.casefold() == f
             relevance = 1.0 if exact else max(0.5, 0.99 - i * 0.001)
-            out.append((f"code{SEP}{name}", text, ICON, EXACT, relevance, {"subtext": sub, "category": CATEGORY}))
+            props = {"subtext": sub, "category": CATEGORY, "actions": self._code_actions()}
+            out.append((f"code{SEP}{name}", text, ICON, EXACT, relevance, props))
         return out + self._more(more, flt) + self._command_matches(cmds)
+
+    def _enter_action(self) -> str:
+        """What Enter does with a code: on_select, or with "auto", type when it can."""
+        if self.cfg.on_select == "auto":
+            return "type" if keyboard.method() else "copy"
+        return self.cfg.on_select
+
+    def _code_actions(self) -> list[str]:
+        """The action button of a code: the one that Enter does not do."""
+        if self._enter_action() == "type":
+            return ["copy"]
+        return ["type"] if keyboard.method() else []
 
     # --- ayudas de navegación ---------------------------------------------------
     @staticmethod
@@ -409,6 +448,8 @@ class Runner:
 
     async def run(self, match_id: str, action_id: str) -> None:
         self.last_activity = time.monotonic()
+        action = action_id or self._enter_action()
+        target = self._target  # Teardown may clear it while this runs
         kind, _sep, name = match_id.partition(SEP)
         if kind == "query":
             await asyncio.sleep(0.2)  # dejar que KRunner se cierre antes de reabrirlo
@@ -433,14 +474,37 @@ class Runner:
                 store = await self._get_store()
                 await store.put(name, acc.with_counter(acc.counter + 1), replace=True)
                 self.forget()
+            body = ""
+            if action == "type":
+                try:
+                    window = await target if target is not None else None
+                    how = await keyboard.type_text(code, window)
+                    log.info("code for %s typed (%s)", name, how)
+                    return
+                except keyboard.KeyboardError as e:
+                    log.warning("could not type the code for %s: %s", name, e)
+                    body = _("Could not type it: {error}").format(error=e)
             provider = await clipboard.copy(code, self.bus)
             log.info("code for %s copied (%s)", name, provider)
             if self.bus is not None:
-                await notify(self.bus, _("Code for {name} copied").format(name=name), timeout_ms=2000, transient=True)
+                await notify(
+                    self.bus,
+                    _("Code for {name} copied").format(name=name),
+                    body,
+                    timeout_ms=4000 if body else 2000,
+                    transient=not body,
+                )
         except Exception as e:
             log.exception("error running %s", name)
             if self.bus is not None:
                 await notify(self.bus, _("{app}: could not copy the code").format(app=APP_NAME), str(e), error=True)
+
+
+def _props(props: dict) -> dict:
+    """Match properties as DBus variants. Without "actions", a match shows no buttons."""
+    out = {k: Variant("as", v) if isinstance(v, list) else Variant("s", v) for k, v in props.items()}
+    out.setdefault("actions", Variant("as", []))
+    return out
 
 
 class KRunnerInterface(ServiceInterface):
@@ -455,11 +519,12 @@ class KRunnerInterface(ServiceInterface):
         except Exception:
             log.exception("error in Match")
             return []
-        return [[i, t, ic, ty, r, {k: Variant("s", v) for k, v in props.items()}] for i, t, ic, ty, r, props in matches]
+        return [[i, t, ic, ty, r, _props(p)] for i, t, ic, ty, r, p in matches]
 
     @method()
     def Actions(self) -> "a(sss)":
-        return []
+        # Buttons on the codes; each match says which of them apply ("actions" property).
+        return [["type", _("Type the code"), "input-keyboard"], ["copy", _("Copy the code"), "edit-copy"]]
 
     @method()
     async def Run(self, match_id: "s", action_id: "s"):
@@ -468,8 +533,8 @@ class KRunnerInterface(ServiceInterface):
 
     @method()
     def Teardown(self):
-        # Fin de la sesión de KRunner: se relee el keystore en la próxima consulta.
-        self.runner.forget()
+        # End of the KRunner session: reload the keystore and forget the target window.
+        self.runner.end_session()
 
 
 async def serve(idle_timeout: float | None = None, demo: bool = False) -> int:

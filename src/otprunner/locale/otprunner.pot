@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OTPRunner VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 12:41+0000\n"
+"POT-Creation-Date: 2026-12-01 13:48+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -104,7 +104,14 @@ msgstr ""
 msgid "Continue"
 msgstr ""
 
+msgid "Copy the code"
+msgstr ""
+
 msgid "Could not add the account"
+msgstr ""
+
+#, python-brace-format
+msgid "Could not type it: {error}"
 msgstr ""
 
 msgid "Desktop"
@@ -118,6 +125,9 @@ msgid "Done. Open KRunner and type “{keywords}”."
 msgstr ""
 
 msgid "Enter copies the code"
+msgstr ""
+
+msgid "Enter types the code"
 msgstr ""
 
 msgid "Export accounts as QR codes"
@@ -138,6 +148,9 @@ msgid "Google export: batch {i} of {n} — capture the next QR code"
 msgstr ""
 
 msgid "HOTP: Enter generates and copies the next code"
+msgstr ""
+
+msgid "HOTP: Enter generates and types the next code"
 msgstr ""
 
 msgid "Installation"
@@ -283,11 +296,17 @@ msgid ""
 "its menu."
 msgstr ""
 
+msgid "Type the code"
+msgstr ""
+
 #, python-brace-format
 msgid "Type to search your {n} account"
 msgid_plural "Type to search your {n} accounts"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Typing codes (Type action)"
+msgstr ""
 
 msgid "URI or QR image from the clipboard"
 msgstr ""
@@ -337,11 +356,17 @@ msgstr ""
 msgid "copied to the clipboard ({provider})"
 msgstr ""
 
+msgid "could not give the focus back to the previous window"
+msgstr ""
+
 #, python-brace-format
 msgid "could not open the camera {device}"
 msgstr ""
 
 msgid "could not open the wallet (cancelled?)"
+msgstr ""
+
+msgid "could not tell which window to type into"
 msgstr ""
 
 #, python-brace-format
@@ -411,6 +436,11 @@ msgstr ""
 msgid "install xdg-desktop-portal-kde/-gnome or spectacle"
 msgstr ""
 
+msgid ""
+"install xdotool and xprop (x11-utils) to type codes (otherwise they are "
+"copied)"
+msgstr ""
+
 msgid "install zbar (zbarcam)"
 msgstr ""
 
@@ -424,6 +454,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "invalid numeric parameter: {error}"
+msgstr ""
+
+#, python-brace-format
+msgid "invalid on_select={value} (use {valid})"
 msgstr ""
 
 #, python-brace-format
@@ -606,6 +640,9 @@ msgstr ""
 msgid "truncated protobuf"
 msgstr ""
 
+msgid "typing is not supported on Wayland yet: the code is copied instead"
+msgstr ""
+
 msgid "undo install (the secrets are kept)"
 msgstr ""
 
@@ -681,6 +718,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "{app}: {name} — scan it with your authenticator app"
+msgstr ""
+
+#, python-brace-format
+msgid "{command} did not answer"
 msgstr ""
 
 #, python-brace-format

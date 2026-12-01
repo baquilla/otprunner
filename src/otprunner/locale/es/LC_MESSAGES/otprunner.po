@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OTPRunner VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 12:41+0000\n"
+"POT-Creation-Date: 2026-12-01 13:48+0000\n"
 "PO-Revision-Date: 2026-11-23 00:17+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -105,8 +105,15 @@ msgstr "Configuración"
 msgid "Continue"
 msgstr "Continuar"
 
+msgid "Copy the code"
+msgstr "Copiar el código"
+
 msgid "Could not add the account"
 msgstr "No se pudo añadir la cuenta"
+
+#, python-brace-format
+msgid "Could not type it: {error}"
+msgstr "No se pudo escribir: {error}"
 
 msgid "Desktop"
 msgstr "Escritorio"
@@ -120,6 +127,9 @@ msgstr "Listo. Abre KRunner y escribe «{keywords}»."
 
 msgid "Enter copies the code"
 msgstr "Enter copia el código"
+
+msgid "Enter types the code"
+msgstr "Enter escribe el código"
 
 msgid "Export accounts as QR codes"
 msgstr "Exportar cuentas como códigos QR"
@@ -140,6 +150,9 @@ msgstr "Exportación de Google: lote {i} de {n} — captura el siguiente QR"
 
 msgid "HOTP: Enter generates and copies the next code"
 msgstr "HOTP: Enter genera y copia el siguiente código"
+
+msgid "HOTP: Enter generates and types the next code"
+msgstr "HOTP: Enter genera y escribe el siguiente código"
 
 msgid "Installation"
 msgstr "Instalación"
@@ -289,11 +302,17 @@ msgstr ""
 "La URI con el secreto sigue en el historial de Klipper: bórrala desde su "
 "menú."
 
+msgid "Type the code"
+msgstr "Escribir el código"
+
 #, python-brace-format
 msgid "Type to search your {n} account"
 msgid_plural "Type to search your {n} accounts"
 msgstr[0] "Escribe para buscar en tu {n} cuenta"
 msgstr[1] "Escribe para buscar entre tus {n} cuentas"
+
+msgid "Typing codes (Type action)"
+msgstr "Escritura de códigos (acción Escribir)"
 
 msgid "URI or QR image from the clipboard"
 msgstr "URI o imagen QR del portapapeles"
@@ -345,12 +364,18 @@ msgstr ""
 msgid "copied to the clipboard ({provider})"
 msgstr "copiado al portapapeles ({provider})"
 
+msgid "could not give the focus back to the previous window"
+msgstr "no se pudo devolver el foco a la ventana anterior"
+
 #, python-brace-format
 msgid "could not open the camera {device}"
 msgstr "no se pudo abrir la cámara {device}"
 
 msgid "could not open the wallet (cancelled?)"
 msgstr "no se pudo abrir el monedero (¿cancelado?)"
+
+msgid "could not tell which window to type into"
+msgstr "no se sabe en qué ventana escribir"
 
 #, python-brace-format
 msgid "data is not valid base64: {error}"
@@ -419,11 +444,18 @@ msgid ""
 "install xclip to read the clipboard (QR images, text from password "
 "managers)"
 msgstr ""
-"instala xclip para leer el portapapeles (imágenes QR, texto de gestores de "
-"contraseñas)"
+"instala xclip para leer el portapapeles (imágenes QR, texto de gestores "
+"de contraseñas)"
 
 msgid "install xdg-desktop-portal-kde/-gnome or spectacle"
 msgstr "instala xdg-desktop-portal-kde/-gnome o spectacle"
+
+msgid ""
+"install xdotool and xprop (x11-utils) to type codes (otherwise they are "
+"copied)"
+msgstr ""
+"instala xdotool y xprop (x11-utils) para escribir los códigos (si no, se "
+"copian)"
 
 msgid "install zbar (zbarcam)"
 msgstr "instala zbar (zbarcam)"
@@ -439,6 +471,10 @@ msgstr "dígitos no válidos: {digits}"
 #, python-brace-format
 msgid "invalid numeric parameter: {error}"
 msgstr "parámetro numérico no válido: {error}"
+
+#, python-brace-format
+msgid "invalid on_select={value} (use {valid})"
+msgstr "on_select={value} no es válido (usa {valid})"
 
 #, python-brace-format
 msgid "invalid period: {period}"
@@ -622,6 +658,9 @@ msgstr "tiempo agotado sin leer ningún QR"
 msgid "truncated protobuf"
 msgstr "protobuf truncado"
 
+msgid "typing is not supported on Wayland yet: the code is copied instead"
+msgstr "escribir aún no funciona en Wayland: el código se copia"
+
 msgid "undo install (the secrets are kept)"
 msgstr "deshace install (los secretos se conservan)"
 
@@ -700,6 +739,10 @@ msgid "{app}: {name} — scan it with your authenticator app"
 msgstr "{app}: {name} — escanéalo con tu app de autenticación"
 
 #, python-brace-format
+msgid "{command} did not answer"
+msgstr "{command} no respondió"
+
+#, python-brace-format
 msgid "{current} (available: {langs})"
 msgstr "{current} (disponibles: {langs})"
 
@@ -774,4 +817,3 @@ msgstr "«{filter}» es ambiguo: {matches}"
 #, python-brace-format
 msgid "“{wanted}” already existed: saved as “{final}”"
 msgstr "«{wanted}» ya existía: guardada como «{final}»"
-

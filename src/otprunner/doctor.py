@@ -7,7 +7,7 @@ import platform
 import shutil
 import sys
 
-from . import APP_NAME, __version__, camera, config, i18n
+from . import APP_NAME, __version__, camera, config, i18n, keyboard
 from .dbusutil import NoSessionBus, name_available, session_bus
 from .i18n import _
 from .store import BACKENDS, StoreUnavailable, kwallet, secretservice
@@ -97,6 +97,11 @@ async def run() -> int:
                     "install wl-clipboard (Wayland) or xclip (X11): Klipper alone cannot give QR images"
                     " nor text from password managers"
                 ),
+            ),
+            (
+                _("Typing codes (Type action)"),
+                [("xdotool + xprop", keyboard.method() == "xdotool")],
+                keyboard.install_hint(),
             ),
             (
                 _("Screen capture"),

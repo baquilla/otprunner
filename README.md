@@ -77,11 +77,11 @@ The interface is available in English and Spanish; new translations are welcome.
 Ideas and planned work; discussion and help welcome in the
 [issues](https://github.com/baquilla/otprunner/issues).
 
-- [x] **KDE Store** for Plasma 5: a [showcase entry](https://www.opendesktop.org/p/2382645/),
-  so OTPRunner can be found from KRunner's settings (*Get New Plugins*). It installs
-  nothing: its *Install* button opens a terminal with the pipx instructions
+- [x] **KDE Store**: a [showcase entry](https://www.opendesktop.org/p/2382645/), so
+  OTPRunner can be found from KRunner's settings (*Get New Plugins*), in Plasma 5 and 6
+  (KRunner uses the same store categories in both). It installs nothing: its *Install*
+  button opens a terminal with the pipx instructions
   ([packaging/kde-store](https://github.com/baquilla/otprunner/tree/main/packaging/kde-store)).
-- [ ] **KDE Store** for Plasma 6: the same showcase entry, in the Plasma 6 category.
 - [x] **Type the code** into the previous window instead of copying it, from KRunner.
   <kbd>Enter</kbd> types when it can, and a button copies (`on_select` changes it).
   - [x] X11, with `xdotool`.

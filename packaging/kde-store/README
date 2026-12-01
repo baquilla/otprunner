@@ -27,7 +27,7 @@ Then open KRunner and type "otp add".
 To remove it: "otprunner uninstall", then "pipx uninstall otprunner". Your secrets stay in
 the keystore.
 
-Tested daily on Plasma 5.27 with X11.
+Used daily on Plasma 5.27 with X11, and tested on Plasma 6.6 with Wayland.
 
 Source, screenshots and documentation: https://github.com/baquilla/otprunner
 License: GPL-3.0-or-later

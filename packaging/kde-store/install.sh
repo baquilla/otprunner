@@ -1,5 +1,5 @@
 #!/bin/sh
-# OTPRunner entry in the KDE Store (Plasma 5).
+# OTPRunner entry in the KDE Store (KRunner plugins, Plasma 5 and 6).
 #
 # This script installs nothing. KRunner's "Get New Plugins" runs it in a terminal; it checks
 # what is already there and shows the commands to install OTPRunner with pipx, then leaves a

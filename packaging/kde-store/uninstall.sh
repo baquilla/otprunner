@@ -1,5 +1,5 @@
 #!/bin/sh
-# OTPRunner entry in the KDE Store (Plasma 5).
+# OTPRunner entry in the KDE Store (KRunner plugins, Plasma 5 and 6).
 #
 # The entry installed nothing, so there is nothing to remove here. This script shows how to
 # remove OTPRunner itself, and leaves a shell open to do it.

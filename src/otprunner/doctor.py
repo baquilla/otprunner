@@ -91,6 +91,14 @@ async def run() -> int:
                 _("install wl-clipboard (Wayland) or xclip (X11)"),
             ),
             (
+                _("Clipboard reading"),
+                [("wl-paste", wayland and bin_("wl-paste")), ("xclip", not wayland and bin_("xclip"))],
+                _(
+                    "install wl-clipboard (Wayland) or xclip (X11): Klipper alone cannot give QR images"
+                    " nor text from password managers"
+                ),
+            ),
+            (
                 _("Screen capture"),
                 [
                     ("spectacle", bin_("spectacle")),

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from . import camera, capture, importer
+from . import camera, capture, clipboard, importer
 from .dbusutil import name_available
 from .i18n import _, ngettext
 from .store import Store
@@ -56,8 +56,7 @@ class Outcome:
                     msg = _("Google export: batch {i} of {n}")
                 lines.append(msg.format(i=b.batch_index + 1, n=b.batch_size))
         lines.extend(p.errors)
-        if self.ok:
-            lines.extend(self.notes)
+        lines.extend(self.notes)
         return title, "\n".join(lines)
 
 
@@ -82,7 +81,9 @@ async def acquire(
     if source == "clipboard":
         parsed = importer.parse_text(await capture.clipboard_text(bus))
         if not parsed.accounts and not parsed.errors:
-            return importer.parse_text("\n".join(await capture.clipboard_image_qr())), []
+            parsed = importer.parse_text("\n".join(await capture.clipboard_image_qr()))
+            hint = clipboard.reader_hint()
+            return parsed, [hint] if hint and not parsed.accounts else []
         notes = []
         # Klipper no permite borrar una entrada concreta del historial (ni vaciar el
         # portapapeles si «evitar portapapeles vacío» está activo): solo podemos avisar.

@@ -27,6 +27,22 @@ def _commands() -> list[tuple[str, list[str]]]:
     return [(n, c) for n, c in cmds if shutil.which(c[0])]
 
 
+def reader_hint() -> str | None:
+    """What to install so the real clipboard can be read, or None if a reader is there.
+
+    Klipper only gives its history: it does not keep images, nor text that the source app
+    marks as secret (password managers), so a command line reader is needed too.
+    """
+    wayland = os.environ.get("WAYLAND_DISPLAY") or os.environ.get("XDG_SESSION_TYPE") == "wayland"
+    if wayland:
+        if shutil.which("wl-paste"):
+            return None
+        return _("install wl-clipboard to read the clipboard (QR images, text from password managers)")
+    if os.environ.get("DISPLAY") and not shutil.which("xclip"):
+        return _("install xclip to read the clipboard (QR images, text from password managers)")
+    return None
+
+
 async def providers(bus) -> list[str]:
     out = ["klipper"] if bus is not None and await name_available(bus, "org.kde.klipper") else []
     return out + [n for n, _ in _commands()]

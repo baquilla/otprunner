@@ -50,3 +50,39 @@ def test_decode_qr_roundtrip(tmp_path):
     p = tmp_path / "qr.png"
     segno.make(uri, error="m").save(str(p), scale=4, border=4)
     assert capture.decode_qr(p) == [uri]
+
+
+async def test_clipboard_not_found_says_what_to_install(monkeypatch):
+    from otprunner import clipboard
+
+    async def nothing(*a):
+        return "" if a else []
+
+    monkeypatch.setattr(capture, "clipboard_text", nothing)
+    monkeypatch.setattr(capture, "clipboard_image_qr", nothing)
+    monkeypatch.setattr(clipboard, "reader_hint", lambda: "install wl-clipboard")
+    title, body = (await adding.add(MemoryStore(), "clipboard", None)).summary()
+    assert title == "No otpauth code found" and body == "install wl-clipboard"
+
+
+async def test_clipboard_text_prefers_the_real_clipboard(monkeypatch):
+    async def read_cmd(cmd):
+        return A.to_uri().encode() if cmd[0] == "xclip" else None
+
+    async def klipper(*a, **k):
+        raise AssertionError("Klipper is only a fallback")
+
+    monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
+    monkeypatch.setattr(capture, "_read_cmd", read_cmd)
+    monkeypatch.setattr(capture, "call", klipper)
+    assert await capture.clipboard_text(object()) == A.to_uri()
+
+
+def test_reader_hint(monkeypatch):
+    from otprunner import clipboard
+
+    monkeypatch.setenv("WAYLAND_DISPLAY", "wayland-0")
+    monkeypatch.setattr(clipboard.shutil, "which", lambda name: None)
+    assert "wl-clipboard" in clipboard.reader_hint()
+    monkeypatch.setattr(clipboard.shutil, "which", lambda name: f"/usr/bin/{name}")
+    assert clipboard.reader_hint() is None

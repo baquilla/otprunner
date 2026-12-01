@@ -200,22 +200,23 @@ async def _read_cmd(cmd: list[str]) -> bytes | None:
 
 
 async def clipboard_text(bus) -> str:
+    # The real clipboard first: Klipper only has its history, which skips text marked as
+    # secret (password managers) and would then return an older entry.
+    for cmd in (["wl-paste", "-n", "-t", "text"], ["xclip", "-selection", "clipboard", "-o"], ["xsel", "-bo"]):
+        if cmd[0] == "wl-paste" and not os.environ.get("WAYLAND_DISPLAY"):
+            continue
+        data = await _read_cmd(cmd)
+        if data:
+            return data.decode(errors="replace")
     if bus is not None:
         try:
             if await name_available(bus, "org.kde.klipper"):
                 (txt,) = await call(
                     bus, "org.kde.klipper", "/klipper", "org.kde.klipper.klipper", "getClipboardContents"
                 )
-                if txt:
-                    return txt
+                return txt
         except DBusCallError:
             pass
-    for cmd in (["wl-paste", "-n"], ["xclip", "-selection", "clipboard", "-o"], ["xsel", "-bo"]):
-        if cmd[0] == "wl-paste" and not os.environ.get("WAYLAND_DISPLAY"):
-            continue
-        data = await _read_cmd(cmd)
-        if data:
-            return data.decode(errors="replace")
     return ""
 
 

@@ -4,6 +4,10 @@
 
 - KWallet 6: accounts were saved but not read back (`list` empty, no results in KRunner),
   because kwalletd6 returns nothing from `readPasswordList`. Entries are now read one by one.
+- Clipboard: read the real clipboard (wl-paste, xclip, xsel) before Klipper, whose history
+  skips text marked as secret by password managers and then gave an older entry.
+- `doctor`, `install` and the “No otpauth code found” message say when wl-clipboard (Wayland)
+  or xclip (X11) is missing.
 
 ## 0.2.1 (2026-11-25)
 

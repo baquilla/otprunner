@@ -18,7 +18,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import APP_NAME, __version__, config, i18n
+from . import APP_NAME, __version__, clipboard, config, i18n
 from .i18n import N_, _
 from .runner import BUS_NAME, OBJECT_PATH
 
@@ -177,6 +177,9 @@ def install(verbose: bool = True) -> int:
         print("\n" + _("Done. Open KRunner and type “{keywords}”.").format(keywords=kws))
         if systemd:
             print(_("Logs: {command}").format(command=f"journalctl --user -u {UNIT}"))
+        hint = clipboard.reader_hint()
+        if hint:
+            print("\n! " + hint)
     return 0
 
 

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OTPRunner VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-24 14:36+0000\n"
+"POT-Creation-Date: 2026-12-01 12:41+0000\n"
 "PO-Revision-Date: 2026-11-23 00:17+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -91,6 +91,9 @@ msgstr "Cancelar"
 
 msgid "Clipboard"
 msgstr "Portapapeles"
+
+msgid "Clipboard reading"
+msgstr "Lectura del portapapeles"
 
 #, python-brace-format
 msgid "Code for {name} copied"
@@ -397,6 +400,27 @@ msgstr "instala kdialog o zenity"
 
 msgid "install wl-clipboard (Wayland) or xclip (X11)"
 msgstr "instala wl-clipboard (Wayland) o xclip (X11)"
+
+msgid ""
+"install wl-clipboard (Wayland) or xclip (X11): Klipper alone cannot give "
+"QR images nor text from password managers"
+msgstr ""
+"instala wl-clipboard (Wayland) o xclip (X11): Klipper solo no da las "
+"imágenes QR ni el texto de los gestores de contraseñas"
+
+msgid ""
+"install wl-clipboard to read the clipboard (QR images, text from password"
+" managers)"
+msgstr ""
+"instala wl-clipboard para leer el portapapeles (imágenes QR, texto de "
+"gestores de contraseñas)"
+
+msgid ""
+"install xclip to read the clipboard (QR images, text from password "
+"managers)"
+msgstr ""
+"instala xclip para leer el portapapeles (imágenes QR, texto de gestores de "
+"contraseñas)"
 
 msgid "install xdg-desktop-portal-kde/-gnome or spectacle"
 msgstr "instala xdg-desktop-portal-kde/-gnome o spectacle"
@@ -750,3 +774,4 @@ msgstr "«{filter}» es ambiguo: {matches}"
 #, python-brace-format
 msgid "“{wanted}” already existed: saved as “{final}”"
 msgstr "«{wanted}» ya existía: guardada como «{final}»"
+
